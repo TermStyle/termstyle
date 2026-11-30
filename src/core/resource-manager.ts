@@ -3,6 +3,8 @@
  * Prevents memory leaks by ensuring all resources are properly cleaned up
  */
 
+import { cursorManager } from './cursor-manager';
+
 export interface Disposable {
   dispose(): void;
 }
@@ -55,41 +57,29 @@ export class ResourceManager {
     if (this.initialized) return;
     this.initialized = true;
 
-    // Set up process exit handlers only once
-    const cleanup = () => {
+    if (typeof process === 'undefined' || typeof process.once !== 'function') return;
+
+    // Restore the terminal (cursor, spinner line) however the process ends.
+    // 'exit' also fires after an uncaught exception or unhandled rejection has
+    // crashed the process, so no handler is installed for those: installing one
+    // would stop Node from crashing and leave the program running.
+    process.once('exit', () => {
       this.disposeAll();
-    };
+      cursorManager.forceShow();
+    });
 
-    // Create cleanup handler that ensures single execution
-    let cleanupExecuted = false;
-    const safeCleanup = () => {
-      if (!cleanupExecuted) {
-        cleanupExecuted = true;
-        cleanup();
-      }
-    };
-
-    // Increase listener limit to prevent warnings
-    if (typeof process !== 'undefined' && process.setMaxListeners) {
-      const currentMax = process.getMaxListeners();
-      if (currentMax < 20) {
-        process.setMaxListeners(20);
-      }
-    }
-
-    // Register cleanup handlers with safe wrapper
-    if (typeof process !== 'undefined') {
-      process.once('exit', safeCleanup);
-      process.once('SIGINT', safeCleanup);
-      process.once('SIGTERM', safeCleanup);
-      process.once('uncaughtException', (error) => {
-        console.error('Uncaught exception:', error);
-        safeCleanup();
-      });
-      process.once('unhandledRejection', (reason) => {
-        console.error('Unhandled rejection:', reason);
-        safeCleanup();
-      });
+    // A signal listener replaces Node's default "terminate" action. Clean up,
+    // then re-raise the signal unless the application installed its own
+    // handler, so Ctrl+C still ends the process with the usual exit status.
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      const onSignal = () => {
+        this.disposeAll();
+        cursorManager.forceShow();
+        if (process.listenerCount(signal) === 0) {
+          process.kill(process.pid, signal);
+        }
+      };
+      process.once(signal, onSignal);
     }
   }
 }

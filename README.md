@@ -7,7 +7,7 @@
   [![npm version](https://img.shields.io/npm/v/@oxog/termstyle.svg)](https://www.npmjs.com/package/@oxog/termstyle)
   [![npm downloads](https://img.shields.io/npm/dm/@oxog/termstyle.svg)](https://www.npmjs.com/package/@oxog/termstyle)
   [![bundle size](https://img.shields.io/bundlephobia/minzip/@oxog/termstyle)](https://bundlephobia.com/package/@oxog/termstyle)
-  [![license](https://img.shields.io/npm/l/@oxog/termstyle.svg)](https://github.com/termstyle/termstyle/blob/main/LICENSE)
+  [![license](https://img.shields.io/npm/l/@oxog/termstyle.svg)](https://github.com/TermStyle/termstyle/blob/main/LICENSE)
 </div>
 
 ## ✨ Features
@@ -160,10 +160,14 @@ const progressBar = termstyle.progressBar({
   incomplete: '░'
 });
 
-// Update progress
+// Update progress (redraws the bar in place on the stream, stdout by default)
 progressBar.update(25);  // 25%
-console.log(progressBar.render());
-// ██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25%
+
+// Get the rendered line as a string instead
+console.log(progressBar.getRenderString());
+// ██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25% 0:00   (default format ':bar :percent :etas')
+
+progressBar.complete();  // final render, newline, cursor shown again
 
 // Simple progress bar
 console.log(termstyle.bar(50, 100, { width: 20 }));
@@ -186,9 +190,15 @@ spinner.succeed('Complete!');
 // Different spinner styles
 const customSpinner = termstyle.spinner({
   text: 'Loading',
-  spinner: 'dots2' // dots, line, circle, etc.
+  spinner: 'dots2', // dots, line, circle, etc.
+  color: 'cyan'
 });
+customSpinner.stop();
 ```
+
+Spinners only animate when stdout is a TTY; in pipes and CI logs only the final
+`succeed`/`fail`/`warn`/`info` line is printed. Their timer does not keep the
+process alive, and the cursor is restored on exit, Ctrl+C (`SIGINT`) and `SIGTERM`.
 
 ## 🎯 Conditional Formatting
 
@@ -230,11 +240,10 @@ console.log(
 ## 🎨 Themes
 
 ```javascript
-// Use built-in themes
-const themes = termstyle.themes;
-const theme = themes.get('ocean');
+// Use built-in themes: default, dark, ocean, forest
+const theme = termstyle.themes.ocean;
 
-// Create custom theme
+// Create a custom theme (registers it and makes it current)
 const customTheme = new termstyle.ThemeManager();
 customTheme.create('myTheme', {
   primary: '#007acc',
@@ -257,6 +266,9 @@ const styled = termstyle.red.bold('Styled text');
 const plain = termstyle.strip(styled);
 console.log(plain); // 'Styled text'
 
+// Display width (ANSI codes count as 0, CJK characters and emoji as 2)
+termstyle.stringWidth('日本😀'); // 6
+
 // Check color support
 console.log(termstyle.supportsColor); // true/false
 console.log(termstyle.level); // 0, 1, 2, or 3
@@ -267,10 +279,34 @@ console.log(info);
 // {
 //   supportsColor: true,
 //   colorLevel: 3,
-//   columns: 120,
-//   rows: 30
+//   isTTY: true,
+//   isCI: false,
+//   width: 120,
+//   height: 30,
+//   columns: 120,   // COLUMNS env var, then 80, when stdout is not a TTY
+//   rows: 30        // LINES env var, then 24, when stdout is not a TTY
 // }
 ```
+
+### Color support detection
+
+The color level follows the same rules as Node.js and `supports-color`:
+
+| Environment | Level |
+| --- | --- |
+| `FORCE_COLOR=''`, `1` or `true` | 1 (16 colors) |
+| `FORCE_COLOR=2` / `3` (or higher) | 2 (256) / 3 (16 million) |
+| `FORCE_COLOR=0` or `false` | 0 |
+| `NO_COLOR` / `NODE_DISABLE_COLORS` set to a non-empty value | 0 (unless `FORCE_COLOR` is set) |
+| stdout is not a TTY | 0 |
+| `TERM=dumb` | 0 |
+| `COLORTERM=truecolor` or `24bit` | 3 |
+| `TERM` ending in `-256color` | 2 |
+| other color-capable `TERM` (`xterm`, `screen`, `tmux`, `linux`, ...) | 1 |
+
+Hex, RGB and ANSI-256 colors are downsampled to the closest available color on
+256- and 16-color terminals. Pass `termstyle.create({ level })` or
+`termstyle.create({ force: true })` to override detection.
 
 ## 🔧 Advanced Usage
 
@@ -283,7 +319,8 @@ const myStyle = termstyle.create({ force: true });
 // Log formatter
 const logger = termstyle.createLogFormatter({
   timestamp: true,
-  usePrefix: true
+  usePrefix: true,
+  minLevel: 'debug' // default 'info': lower levels return null
 });
 
 console.log(logger.info('Information message'));
@@ -331,15 +368,15 @@ We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) f
 
 ## 📄 License
 
-MIT © [TermStyle](https://github.com/termstyle)
+MIT © [TermStyle](https://github.com/TermStyle)
 
 ---
 
 <div align="center">
   <p>Made with ❤️ by OXOG Team</p>
   <p>
-    <a href="https://github.com/termstyle/termstyle">GitHub</a> •
+    <a href="https://github.com/TermStyle/termstyle">GitHub</a> •
     <a href="https://www.npmjs.com/package/@oxog/termstyle">npm</a> •
-    <a href="https://github.com/termstyle/termstyle/issues">Issues</a>
+    <a href="https://github.com/TermStyle/termstyle/issues">Issues</a>
   </p>
 </div>

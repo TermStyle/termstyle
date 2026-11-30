@@ -1,5 +1,6 @@
 import { Style } from '../styles/style';
 import { terminal } from '../utils/terminal';
+import { tokenizeAnsi } from '../core/ansi';
 import { ColorProcessor, RGBTuple } from '../core/color-processor';
 import { StringBuilder } from '../core/string-builder';
 import { cacheManager } from '../core/cache-manager';
@@ -121,40 +122,20 @@ function interpolateHsv(
   return hsvToRgb(h, s, v) as RGBTuple;
 }
 
-// Optimized function for cache key generation
-function getGradientCacheKey(text: string, colors: (string | number | [number, number, number])[], options: GradientOptions): string {
-  // Use StringBuilder for efficient string concatenation
-  const keyBuilder = new StringBuilder();
-  
-  // Add colors
-  for (let i = 0; i < colors.length; i++) {
-    if (i > 0) keyBuilder.append('|');
-    const c = colors[i];
-    if (Array.isArray(c)) {
-      keyBuilder.append(c[0]).append(',').append(c[1]).append(',').append(c[2]);
-    } else {
-      keyBuilder.append(String(c));
-    }
-  }
-  
-  keyBuilder.append('-').append(text.length).append('-');
-  
-  // Better hash calculation with FNV-1a algorithm for better distribution
-  let hash = 2166136261; // FNV offset basis
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619); // FNV prime, using Math.imul for 32-bit arithmetic
-  }
-  // Ensure positive number
-  hash = Math.abs(hash);
-  keyBuilder.append(hash).append('-');
-  
-  // Add options
-  keyBuilder.append(options.interpolation || 'linear')
-    .append('-')
-    .append(options.hsvSpin || 'short');
-  
-  return keyBuilder.toString();
+// Gradients are cached by their exact input. Long texts are not cached: they are
+// rarely repeated and would make the keys (and the cache) needlessly large.
+const MAX_CACHED_TEXT_LENGTH = 1024;
+
+function getGradientCacheKey(
+  text: string,
+  colors: (string | number | [number, number, number])[],
+  options: GradientOptions,
+  colorLevel: number
+): string {
+  const colorKey = colors.map(c => (Array.isArray(c) ? c.join(',') : String(c))).join('|');
+  // The text goes last and verbatim: a hash of it could collide and return
+  // another text's gradient.
+  return `${colorLevel}\u0000${options.interpolation || 'linear'}\u0000${options.hsvSpin || 'short'}\u0000${colorKey}\u0000${text}`;
 }
 
 function optimizedGradientBase(
@@ -197,12 +178,21 @@ function optimizedGradientBase(
     return new Style([], [], {}).color([rgb[0], rgb[1], rgb[2]]).apply(validatedText);
   }
 
-  const chars = [...validatedText];
-  if (chars.length === 0) return validatedText;
-  
+  // Existing ANSI sequences (e.g. bold) are passed through untouched; only the
+  // visible characters are coloured.
+  const tokens = tokenizeAnsi(validatedText);
+  const chars: Array<{ ansi: boolean; value: string }> = [];
+  for (const token of tokens) {
+    if (token.ansi) chars.push(token);
+    else for (const char of token.value) chars.push({ ansi: false, value: char });
+  }
+  const visibleCount = chars.reduce((n, c) => (c.ansi ? n : n + 1), 0);
+  if (visibleCount === 0) return validatedText;
+
   // Check cache for this gradient configuration
-  const cacheKey = getGradientCacheKey(validatedText, validColors, options);
-  const cached = cacheManager.getGradient(cacheKey);
+  const cacheable = validatedText.length <= MAX_CACHED_TEXT_LENGTH;
+  const cacheKey = cacheable ? getGradientCacheKey(validatedText, validColors, options, termInfo.colorLevel) : '';
+  const cached = cacheable ? cacheManager.getGradient(cacheKey) : undefined;
   if (cached) {
     return cached;
   }
@@ -212,7 +202,7 @@ function optimizedGradientBase(
   const segments = Math.max(1, colorStops.length - 1);
 
   // FIX BUG-009: Use integer-based calculation to avoid floating-point precision issues
-  const totalChars = chars.length;
+  const totalChars = visibleCount;
 
   // Use StringBuilder for better performance than array joining
   const builder = new StringBuilder();
@@ -224,8 +214,14 @@ function optimizedGradientBase(
   // Optimize interpolation function selection
   const useHsvInterpolation = options.interpolation === 'bezier' || options.hsvSpin;
 
-  for (let i = 0; i < chars.length; i++) {
-    const char = chars[i];
+  let i = -1;
+  for (const token of chars) {
+    if (token.ansi) {
+      builder.append(token.value);
+      continue;
+    }
+    i++;
+    const char = token.value;
 
     // Fast path for whitespace
     if (char === ' ' || char === '\n' || char === '\t') {
@@ -274,7 +270,7 @@ function optimizedGradientBase(
   const result = builder.toString();
   
   // Cache the result
-  cacheManager.setGradient(cacheKey, result);
+  if (cacheable) cacheManager.setGradient(cacheKey, result);
   
   return result;
 }

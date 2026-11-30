@@ -5,6 +5,75 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+First release since 1.0.1. The `1.0.4` and `1.0.5` entries below describe
+versions that were never published to npm; their contents are part of this release.
+
+### Fixed
+- **The library no longer changes how your process ends.** Creating a spinner,
+  animation or progress bar installed `uncaughtException` and `unhandledRejection`
+  handlers that only logged the error, so crashes left the program running with
+  exit code 0, and a `SIGINT`/`SIGTERM` handler that swallowed the first Ctrl+C.
+  Now the cursor is restored on `exit`, and `SIGINT`/`SIGTERM` are re-raised after
+  cleanup unless your application handles them itself.
+- Spinner and animation timers are `unref()`ed: a spinner that is never stopped
+  no longer keeps the process alive forever.
+- Color detection follows Node.js / `supports-color`: `FORCE_COLOR=''`, `true` and
+  numbers above 3 were treated as "no color"; `FORCE_COLOR` now wins over `NO_COLOR`;
+  an empty `NO_COLOR` no longer disables colors; `TERM=dumb` disables colors even
+  with `COLORTERM`; `COLORTERM=24bit` means truecolor; common terminals such as
+  `TERM=xterm`, `screen`, `tmux` and `linux` now get 16 colors (they got none).
+- `termstyle.level` and `termstyle.supportsColor` were frozen at import time;
+  they now reflect the current terminal state.
+- Nested styles no longer cut each other off: `red('a ' + blue('b') + ' c')`
+  keeps ` c` red, and `bold('a ' + dim('b') + ' c')` keeps ` c` bold.
+- Hex, RGB and ANSI-256 colors produced no color at all on 16-color terminals;
+  they are now mapped to the closest basic color (backgrounds too).
+- `box()` measured text with `String#length`: CJK characters, emoji and combining
+  marks broke the border alignment, and wrapping could split an emoji's surrogate pair.
+- `gradient()` / `rainbow()` corrupted ANSI sequences already present in the text,
+  could return the cached gradient of a *different* text (32-bit hash collision in
+  the cache key), and could return output cached for another color level.
+- `stripAnsi()` left private-mode sequences (`ESC[?25l`) and OSC hyperlinks in place.
+- Template tags, `conditional()` and themes always emitted colors (forced), ignoring
+  `NO_COLOR`, `FORCE_COLOR=0` and non-TTY output. `{constructor}...{/constructor}`
+  in templates resolved to `Object.prototype.constructor`.
+- Cursor hide/show sequences were written to stdout even when it was a pipe or file.
+- Spinner: `spinner({ text, spinner })` (README) rendered `[object Object]` with the
+  default spinner; `spinner.text = '...'` was not part of the typed API; the `color`
+  option was ignored; a shorter text left characters of the previous frame behind;
+  in pipes and CI logs it wrote a carriage-return frame every 80 ms.
+- `conditional(value)` results could not be chained (`.bold.red('x')`, `.hex('#fff')('x')`).
+- README examples that did not work: `themes.get('ocean')`,
+  `ThemeManager#create(...)`, `progressBar.render()` and the log formatter's
+  `debug()` example.
+
+### Added
+- `stringWidth(text)` (also `termstyle.stringWidth`): display width in terminal columns.
+- `detectColorLevel({ env, isTTY, platform? })`: the pure color-detection function.
+- `ThemeManager#create(name, colors, styles?)`: registers a theme and makes it current.
+- `SpinnerOptions` (`text`, `spinner`, `color`, `interval`), `spinner.text` accessor,
+  `spinner.isSpinning`; spinner methods return the spinner for chaining.
+- `getTerminalInfo()` falls back to the `COLUMNS` / `LINES` environment variables
+  when stdout is not a TTY.
+
+### Changed
+- `exports` now has separate type declarations for `import` (`index.d.mts`) and
+  `require` (`index.d.ts`), so TypeScript resolves the right module format under
+  `moduleResolution: node16/nodenext/bundler`.
+- Behavior you may notice: output in pipes, CI and with `NO_COLOR` is now plain
+  text for templates, themes and `conditional()`; spinners print only their final
+  line when stdout is not a TTY, and `stop()` without text prints nothing there;
+  `conditional(true)` returns the same chainable formatter as `termstyle`;
+  `create({ force: true }).color(n)` now always emits the 256-color code; built-in
+  theme `styles` are created on access (colors match the current level).
+- Removed internal modules that were never reachable from the package entry point
+  and therefore never shipped (container, plugin, memory, animation-engine, etc.).
+- Release tooling: CI on Node 18–24, packed-archive verification
+  (`npm run test:package`), manual publish workflow; removed `publish.sh` and the
+  unused semantic-release configuration.
+
 ## [1.0.5] - 2025-06-20
 
 ### Added
@@ -75,4 +144,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-For more details about any release, see the [releases page](https://github.com/termstyle/termstyle/releases).
+For more details about any release, see the [releases page](https://github.com/TermStyle/termstyle/releases).

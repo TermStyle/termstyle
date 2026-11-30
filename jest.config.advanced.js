@@ -34,10 +34,10 @@ module.exports = {
   ],
   coverageThreshold: {
     global: {
-      branches: 45,
-      functions: 50,
-      lines: 50,
-      statements: 50
+      branches: 58,
+      functions: 65,
+      lines: 70,
+      statements: 70
     }
   },
   setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],

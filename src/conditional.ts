@@ -1,4 +1,5 @@
 import { Style } from './styles/style';
+import { Formatter } from './formatter';
 
 export type Condition = boolean | (() => boolean);
 export type ConditionalStyle = [Condition, Style | string];
@@ -101,61 +102,35 @@ export function conditional(condition?: any, options?: ConditionalOptions): any 
   }
   
   if (condition) {
-    const style = new Style([], [], { force: true, ...options });
-    
-    // Create a proxy that makes style getters callable
-    const proxy = new Proxy(style, {
-      get(target, prop) {
-        const value = target[prop as keyof Style];
-        
-        // If it's a Style getter, make it callable
-        if (value instanceof Style) {
-          return (text: string) => value.apply(text);
-        }
-        
-        // If it's a method, bind it
-        if (typeof value === 'function') {
-          return value.bind(target);
-        }
-        
-        return value;
-      }
-    });
-    
-    return proxy;
-  } else {
-    // For falsy values including null, return no-op proxy
-    return createNoOpProxy();
+    // Same chainable API as the main export: conditional(x).red.bold('text')
+    return Formatter.create();
   }
+  // For falsy values including null, return no-op proxy
+  return createNoOpProxy();
 }
 
 // Helper function to create a no-op proxy
 function createNoOpProxy(): any {
-  const createNoOpMethod = () => (text: string) => text;
-  
-  const proxy = new Proxy(createNoOpMethod(), {
+  const noOp = (...args: unknown[]): string => {
+    const [first] = args;
+    if (Array.isArray(first) && 'raw' in first) {
+      // Tagged template: return the plain interpolated text
+      return String.raw({ raw: first as unknown as readonly string[] }, ...args.slice(1));
+    }
+    return first == null ? '' : String(first);
+  };
+
+  // Style getters return the same callable proxy and colour methods return a
+  // function that yields it, so chains such as .bold.red('x') or .hex('#fff')('x')
+  // work and simply return the text unchanged.
+  const colorMethods = new Set(['rgb', 'hex', 'bgRgb', 'bgHex', 'color', 'bgColor']);
+  const proxy: any = new Proxy(noOp, {
     get: (_target, prop) => {
-      // Common style method names
-      const styleMethods = [
-        'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white', 'gray', 'black',
-        'bgRed', 'bgGreen', 'bgYellow', 'bgBlue', 'bgMagenta', 'bgCyan', 'bgWhite', 'bgGray', 'bgBlack',
-        'bold', 'dim', 'italic', 'underline', 'inverse', 'hidden', 'strikethrough',
-        'rgb', 'hex', 'bgRgb', 'bgHex', 'color', 'bgColor'
-      ];
-      
-      if (styleMethods.includes(String(prop))) {
-        return createNoOpMethod();
-      }
-      
-      // For apply method
-      if (prop === 'apply') {
-        return createNoOpMethod();
-      }
-      
-      // Return another proxy that maintains the chainable interface
+      if (prop === 'apply') return (text: string) => noOp(text);
+      if (typeof prop === 'string' && colorMethods.has(prop)) return () => proxy;
       return proxy;
     },
-    apply: (_target, _thisArg, args) => args[0] || ''
+    apply: (_target, _thisArg, args) => noOp(...args)
   });
   return proxy;
 }

@@ -180,6 +180,8 @@ export class Animation implements Disposable {
       this.pausedFrame = frame;
       this.pausedIteration = iteration;
     }, this.options.interval);
+    // An animation must never be the only thing keeping the process alive.
+    this.intervalId.unref?.();
   }
 
   stop(): void {
@@ -313,6 +315,20 @@ export const spinners = {
 
 export type SpinnerName = keyof typeof spinners;
 
+export interface SpinnerOptions {
+  /** Text shown next to the spinner. */
+  text?: string;
+  /** Name of a built-in spinner (see `spinners`). Unknown names fall back to `dots`. */
+  spinner?: SpinnerName | string;
+  /** Colour of the spinner frame: a colour name, hex string, ANSI-256 index or RGB tuple. */
+  color?: string | number | [number, number, number];
+  /** Frame interval in milliseconds (defaults to the spinner's own interval). */
+  interval?: number;
+}
+
+const isTTYOutput = (): boolean =>
+  typeof process !== 'undefined' && Boolean(process.stdout) && Boolean(process.stdout.isTTY);
+
 export class Spinner implements Disposable {
   private frames: string[];
   private currentFrame = 0;
@@ -321,211 +337,203 @@ export class Spinner implements Disposable {
   private interval: number;
   private isDisposed = false;
   private componentId: string;
+  private _text = '';
+  private frameStyle?: Style;
 
   constructor(
-    private text: string,
-    spinnerOrOptions?: SpinnerName | { spinner?: SpinnerName | string; color?: string; interval?: number },
+    textOrOptions: string | SpinnerOptions,
+    spinnerOrOptions?: SpinnerName | SpinnerOptions,
     interval?: number
   ) {
-    // Validate text input
-    const textValidation = InputValidator.validateText(text);
-    if (!textValidation.valid) {
-      throw new AnimationError(
-        textValidation.error!,
-        ErrorCode.INVALID_TEXT_INPUT,
-        { text }
-      );
+    let options: SpinnerOptions = {};
+    let rawText: unknown = textOrOptions;
+    if (textOrOptions && typeof textOrOptions === 'object') {
+      options = { ...textOrOptions };
+      rawText = textOrOptions.text ?? '';
     }
-    this.text = textValidation.value!.text;
-    
-    let spinnerName: SpinnerName = 'dots';
-    let finalInterval = 80;
-
     if (typeof spinnerOrOptions === 'string') {
-      spinnerName = spinnerOrOptions;
-      finalInterval = interval ?? spinners[spinnerName]?.interval ?? 80;
+      options.spinner = spinnerOrOptions;
     } else if (spinnerOrOptions && typeof spinnerOrOptions === 'object') {
-      spinnerName = (spinnerOrOptions.spinner as SpinnerName) ?? 'dots';
-      finalInterval = spinnerOrOptions.interval ?? spinners[spinnerName]?.interval ?? 80;
+      options = { ...options, ...spinnerOrOptions };
+      if (spinnerOrOptions.text !== undefined) rawText = spinnerOrOptions.text;
     }
-    
+    if (interval !== undefined) options.interval = interval;
+
+    this.text = rawText as string;
+
+    const requested = options.spinner ?? 'dots';
+    const spinnerName: SpinnerName = requested in spinners ? (requested as SpinnerName) : 'dots';
+    const finalInterval = options.interval ?? spinners[spinnerName].interval;
+
     // Validate interval
-    if (finalInterval) {
-      const intervalValidation = InputValidator.validatePositiveNumber(finalInterval, 'interval');
-      if (!intervalValidation.valid) {
-        throw new AnimationError(
-          intervalValidation.error!,
-          ErrorCode.INVALID_NUMBER_INPUT,
-          { interval: finalInterval }
-        );
-      }
-    }
-
-    // Handle invalid spinner names gracefully
-    const spinner = spinners[spinnerName];
-    if (spinner) {
-      this.frames = [...spinner.frames];
-      this.interval = finalInterval;
-    } else {
-      // Fallback to dots if spinner not found
-      this.frames = [...spinners.dots.frames];
-      this.interval = finalInterval;
-    }
-
-    // FIX BUG-004: Validate frames array is not empty in constructor
-    if (this.frames.length === 0) {
+    const intervalValidation = InputValidator.validatePositiveNumber(finalInterval, 'interval');
+    if (!intervalValidation.valid) {
       throw new AnimationError(
-        'Spinner frames array cannot be empty',
-        ErrorCode.ANIMATION_FRAME_ERROR,
-        { spinner: spinnerName }
+        intervalValidation.error!,
+        ErrorCode.INVALID_NUMBER_INPUT,
+        { interval: finalInterval }
       );
     }
+
+    this.frames = [...spinners[spinnerName].frames];
+    this.interval = finalInterval;
+    if (options.color !== undefined) this.updateColor(options.color);
 
     // Generate unique component ID for cursor management
     this.componentId = `spinner-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    
+
     // Register with ResourceManager for automatic cleanup
     ResourceManager.register(this);
   }
 
-  start(): void {
-    if (this.running || this.isDisposed) return;
-    
-    // Clear any existing interval
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
+  /** Text shown next to the spinner; assigning it updates the next frame. */
+  get text(): string {
+    return this._text;
+  }
+
+  set text(value: string) {
+    const textValidation = InputValidator.validateText(value);
+    if (!textValidation.valid) {
+      throw new AnimationError(
+        textValidation.error!,
+        ErrorCode.INVALID_TEXT_INPUT,
+        { text: value }
+      );
     }
-    
+    this._text = textValidation.value!.text;
+  }
+
+  get isSpinning(): boolean {
+    return this.running;
+  }
+
+  start(): this {
+    if (this.running || this.isDisposed) return this;
+
     this.running = true;
-    
+
+    // Animating with carriage returns only makes sense on a terminal; in pipes,
+    // CI logs and files only the final succeed/fail/stop line is written.
+    if (!isTTYOutput()) return this;
+
     // Hide cursor using cursor manager
     cursorManager.hide(this.componentId);
-    
+
     this.intervalId = setInterval(() => {
       if (this.isDisposed) {
         this.stop();
         return;
       }
-      
+
       const success = safeExecute(() => {
-        if (typeof process !== 'undefined' && process.stdout) {
-          // Fix: Protect against empty frames array
-          if (this.frames.length === 0) {
-            return false;
-          }
-          const frame = this.frames[this.currentFrame];
-          process.stdout.write(`\r${frame} ${this.text}`);
-          this.currentFrame = (this.currentFrame + 1) % this.frames.length;
-          return true;
-        }
-        return false;
+        const frame = this.frames[this.currentFrame];
+        const styled = this.frameStyle ? this.frameStyle.apply(frame) : frame;
+        // Erase the whole line so a shorter text leaves no residue behind.
+        process.stdout.write(`\r${eraseLine()}${styled} ${this._text}`);
+        this.currentFrame = (this.currentFrame + 1) % this.frames.length;
+        return true;
       }, false);
-      
+
       if (!success) {
         this.stop();
       }
     }, this.interval);
+    // A spinner must never be the only thing keeping the process alive.
+    this.intervalId.unref?.();
+    return this;
   }
 
-  stop(finalText?: string): void {
+  stop(finalText?: string): this {
+    const wasAnimating = this.intervalId !== undefined;
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
     }
     this.running = false;
-    
+
     if (!this.isDisposed) {
       safeExecute(() => {
         if (typeof process !== 'undefined' && process.stdout) {
-          process.stdout.write('\r' + eraseLine());
-          if (finalText) {
-            process.stdout.write(finalText);
+          if (wasAnimating || isTTYOutput()) {
+            process.stdout.write('\r' + eraseLine());
+            process.stdout.write((finalText ?? '') + '\n');
+          } else if (finalText) {
+            process.stdout.write(finalText + '\n');
           }
-          process.stdout.write('\n');
         }
         // Show cursor using cursor manager
         cursorManager.show(this.componentId);
       }, undefined);
     }
+    return this;
   }
 
-  update(text: string): void {
-    // FIX BUG-ERR-002: Add input validation consistent with constructor
-    const textValidation = InputValidator.validateText(text);
-    if (!textValidation.valid) {
-      throw new AnimationError(
-        textValidation.error!,
-        ErrorCode.INVALID_TEXT_INPUT,
-        { text }
-      );
-    }
-    this.text = textValidation.value!.text;
+  update(text: string): this {
+    this.text = text;
+    return this;
   }
 
-  updateColor(_color: string): void {
-    // Store color for future use - this is a placeholder for color functionality
+  updateColor(color: string | number | [number, number, number]): this {
+    this.frameStyle = new Style().color(color);
+    return this;
   }
 
-  succeed(text?: string): void {
-    this.stop(`✓ ${text || this.text}`);
+  succeed(text?: string): this {
+    return this.stop(`✓ ${text || this._text}`);
   }
 
-  fail(text?: string): void {
-    this.stop(`✗ ${text || this.text}`);
+  fail(text?: string): this {
+    return this.stop(`✗ ${text || this._text}`);
   }
 
-  warn(text?: string): void {
-    this.stop(`⚠ ${text || this.text}`);
+  warn(text?: string): this {
+    return this.stop(`⚠ ${text || this._text}`);
   }
 
-  info(text?: string): void {
-    this.stop(`ℹ ${text || this.text}`);
+  info(text?: string): this {
+    return this.stop(`ℹ ${text || this._text}`);
   }
 
-  clear(): void {
+  clear(): this {
+    const wasAnimating = this.intervalId !== undefined;
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
     }
     this.running = false;
-    
+
     if (!this.isDisposed) {
       safeExecute(() => {
-        if (typeof process !== 'undefined' && process.stdout) {
+        if (wasAnimating && typeof process !== 'undefined' && process.stdout) {
           process.stdout.write('\r' + eraseLine());
         }
         // Show cursor using cursor manager
         cursorManager.show(this.componentId);
       }, undefined);
     }
+    return this;
   }
-  
+
   dispose(): void {
     if (this.isDisposed) return;
-    this.isDisposed = true;
-    
-    // Ensure interval is cleared first
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = undefined;
-    }
-    
+
     // Unregister from ResourceManager
     ResourceManager.unregister(this);
-    
-    // Clear animation
+
+    // Clear the spinner line (only if it was animating) and release the cursor
     this.clear();
-    
+    this.isDisposed = true;
+
     // Ensure cursor is shown by this component
     cursorManager.show(this.componentId);
   }
 }
 
 export function spinner(
-  text: string, 
-  options?: SpinnerName | { spinner?: SpinnerName; color?: string; interval?: number }
+  textOrOptions: string | SpinnerOptions,
+  options?: SpinnerName | SpinnerOptions
 ): Spinner {
-  const s = new Spinner(text, options);
+  const s = new Spinner(textOrOptions, options);
   s.start();
   return s;
 }

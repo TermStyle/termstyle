@@ -389,7 +389,7 @@ Create a progress bar instance.
 **Methods:**
 - `update(value)` - Update progress to specific value
 - `tick(delta)` - Increment progress by delta
-- `render()` - Get current bar string
+- `getRenderString()` - Get current bar string
 - `complete()` - Mark as complete
 
 ```javascript
@@ -401,7 +401,7 @@ const progressBar = termstyle.progressBar({
 });
 
 progressBar.update(50);
-console.log(progressBar.render());
+console.log(progressBar.getRenderString());
 // ████████████████████░░░░░░░░░░░░░░░░░░░░ 50%
 ```
 

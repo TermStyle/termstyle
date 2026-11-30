@@ -46,6 +46,12 @@ export class InputValidator {
   private static readonly ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
   // eslint-disable-next-line no-control-regex
   private static readonly CONTROL_CHAR_PATTERN = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
+  // Non-global twins for .test(): a /g regex keeps lastIndex between calls, so
+  // testing the same string twice would alternate between true and false.
+  // eslint-disable-next-line no-control-regex
+  private static readonly HAS_ANSI = /\u001b\[[0-9;]*m/;
+  // eslint-disable-next-line no-control-regex
+  private static readonly HAS_CONTROL_CHAR = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 
   /**
    * Validate color input
@@ -295,8 +301,8 @@ export class InputValidator {
       }
     }
 
-    const hasControlChars = this.CONTROL_CHAR_PATTERN.test(text);
-    const hasAnsiCodes = this.ANSI_PATTERN.test(text);
+    const hasControlChars = this.HAS_CONTROL_CHAR.test(text);
+    const hasAnsiCodes = this.HAS_ANSI.test(text);
     const isEmpty = text.length === 0;
 
     const warnings: string[] = [];
@@ -453,7 +459,7 @@ export class InputValidator {
    * Check if text has ANSI codes
    */
   static hasAnsiCodes(text: string): boolean {
-    return this.ANSI_PATTERN.test(text);
+    return this.HAS_ANSI.test(text);
   }
 
   /**

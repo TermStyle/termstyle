@@ -1,6 +1,6 @@
 import { Formatter, FormatterAPI } from './formatter';
 import { Style, StyleOptions } from './styles/style';
-import { terminal, getTerminalInfo, TerminalInfo } from './utils/terminal';
+import { terminal, getTerminalInfo, detectColorLevel, TerminalInfo, ColorDetectionInput } from './utils/terminal';
 import { gradientEnhanced as gradient, rainbow, GradientOptions } from './effects/gradient';
 import { 
   animate, 
@@ -43,12 +43,12 @@ import {
   logLevels,
   color as conditionalColor
 } from './conditional';
-import { stripAnsi } from './core/ansi';
+import { stripAnsi, stringWidth } from './core/ansi';
 import { cacheManager } from './core/cache-manager';
 
 const formatter = Formatter.create() as FormatterAPI;
 
-const termstyle: FormatterAPI & {
+export type TermStyle = FormatterAPI & {
   Style: typeof Style;
   Formatter: typeof Formatter;
   
@@ -67,6 +67,7 @@ const termstyle: FormatterAPI & {
   ProgressBar: typeof ProgressBar;
   multiProgress: typeof multiProgress;
   MultiProgress: typeof MultiProgress;
+  bar: typeof bar;
   
   template: TemplateFunction;
   createTemplate: typeof createTemplateTag;
@@ -88,12 +89,15 @@ const termstyle: FormatterAPI & {
   
   strip: typeof stripAnsi;
   stripAnsi: typeof stripAnsi;
+  stringWidth: typeof stringWidth;
   
   create: typeof Formatter.create;
   
   supportsColor: boolean;
   level: 0 | 1 | 2 | 3;
-} = Object.assign(formatter, {
+};
+
+const termstyle = Object.assign(formatter, {
   Style,
   Formatter,
   
@@ -134,16 +138,16 @@ const termstyle: FormatterAPI & {
   
   strip: stripAnsi,
   stripAnsi,
+  stringWidth,
   
-  create: Formatter.create,
-  
-  get supportsColor() {
-    return terminal().supportsColor;
-  },
-  
-  get level() {
-    return terminal().colorLevel;
-  }
+  create: Formatter.create
+}) as unknown as TermStyle;
+
+// Object.assign would copy the *current* values of getters, freezing them at
+// import time. Define them as real accessors so they follow the terminal state.
+Object.defineProperties(termstyle, {
+  supportsColor: { get: () => terminal().supportsColor, enumerable: true, configurable: true },
+  level: { get: () => terminal().colorLevel, enumerable: true, configurable: true }
 });
 
 // Create a style instance for easy access
@@ -185,6 +189,8 @@ export {
   terminal,
   getTerminalInfo,
   stripAnsi,
+  stringWidth,
+  detectColorLevel,
   cacheManager
 };
 
@@ -207,5 +213,6 @@ export type {
   ThemeStyles,
   ConditionalOptions,
   StatusFormatter,
-  TerminalInfo
+  TerminalInfo,
+  ColorDetectionInput
 };

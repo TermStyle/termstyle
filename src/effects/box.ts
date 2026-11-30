@@ -1,5 +1,5 @@
 import { Style } from '../styles/style';
-import { stripAnsi } from '../core/ansi';
+import { stringWidth, charWidth, tokenizeAnsi } from '../core/ansi';
 
 export type BoxStyle = 'single' | 'double' | 'round' | 'bold' | 'ascii';
 
@@ -71,6 +71,34 @@ function getPadding(padding: BoxOptions['padding']): { top: number; right: numbe
   };
 }
 
+/**
+ * Splits a word wider than `width` columns into chunks of at most `width`
+ * columns. Never cuts through an ANSI escape sequence or a surrogate pair.
+ */
+function splitWord(word: string, width: number): string[] {
+  const chunks: string[] = [];
+  let current = '';
+  let currentWidth = 0;
+  for (const token of tokenizeAnsi(word)) {
+    if (token.ansi) {
+      current += token.value;
+      continue;
+    }
+    for (const char of token.value) {
+      const w = charWidth(char);
+      if (currentWidth + w > width && currentWidth > 0) {
+        chunks.push(current);
+        current = '';
+        currentWidth = 0;
+      }
+      current += char;
+      currentWidth += w;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
 function wrapText(text: string, width: number): string[] {
   const lines: string[] = [];
   const words = text.split(' ');
@@ -78,41 +106,18 @@ function wrapText(text: string, width: number): string[] {
 
   for (const word of words) {
     const testLine = currentLine ? `${currentLine} ${word}` : word;
-    const testLineLength = stripAnsi(testLine).length;
 
-    if (testLineLength <= width) {
+    if (stringWidth(testLine) <= width) {
       currentLine = testLine;
     } else {
       // Save current line if it exists
       if (currentLine) lines.push(currentLine);
 
-      // FIX BUG-003: Handle words longer than width by splitting them
-      const wordLength = stripAnsi(word).length;
-      if (wordLength > width) {
-        // Split the long word into chunks that fit
-        let remainingWord = word;
-        while (stripAnsi(remainingWord).length > width) {
-          // Find the split point (handle ANSI codes properly)
-          let splitPoint = 0;
-          let visibleLength = 0;
-          for (let i = 0; i < remainingWord.length && visibleLength < width; i++) {
-            // Skip ANSI escape sequences when counting visible length
-            if (remainingWord[i] === '\x1b' && remainingWord[i + 1] === '[') {
-              const endIdx = remainingWord.indexOf('m', i);
-              if (endIdx !== -1) {
-                i = endIdx;
-                splitPoint = i + 1;
-                continue;
-              }
-            }
-            visibleLength++;
-            splitPoint = i + 1;
-          }
-
-          lines.push(remainingWord.slice(0, splitPoint));
-          remainingWord = remainingWord.slice(splitPoint);
-        }
-        currentLine = remainingWord;
+      // Words longer than the width are split into chunks that fit
+      if (stringWidth(word) > width) {
+        const chunks = splitWord(word, width);
+        currentLine = chunks.pop() ?? '';
+        lines.push(...chunks);
       } else {
         currentLine = word;
       }
@@ -124,7 +129,7 @@ function wrapText(text: string, width: number): string[] {
 }
 
 function alignText(text: string, width: number, align: 'left' | 'center' | 'right'): string {
-  const textLength = stripAnsi(text).length;
+  const textLength = stringWidth(text);
   const totalPadding = width - textLength;
   
   if (totalPadding <= 0) return text;
@@ -171,13 +176,13 @@ export function box(content: string, options: BoxOptions = {}): string {
   
   // FIX BUG-001: Use reduce instead of spread operator to prevent stack overflow with large arrays
   const maxLineLength = lines.reduce((max, line) =>
-    Math.max(max, stripAnsi(line).length), 0
+    Math.max(max, stringWidth(line)), 0
   );
   
   // Calculate minimum width needed for the title (including spacing)
   let titleWidth = 0;
   if (title) {
-    const titleLen = stripAnsi(title).length;
+    const titleLen = stringWidth(title);
     if (titleLen > maxLineLength) {
       // When title is longer than content, ensure at least 3 chars padding on each side
       titleWidth = titleLen + 8; // 8 for "─── title ───"
@@ -214,7 +219,7 @@ export function box(content: string, options: BoxOptions = {}): string {
   let topBorder = style.topLeft + style.horizontal.repeat(contentWidth) + style.topRight;
   
   if (title) {
-    const titleLength = stripAnsi(title).length;
+    const titleLength = stringWidth(title);
     const availableSpace = contentWidth - titleLength - 2; // -2 for the spaces around title
 
     // FIX BUG-001: Validate availableSpace is non-negative before using in .repeat()

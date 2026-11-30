@@ -1,4 +1,4 @@
-import { ansiCode, ansiCodes, rgb, bgRgb, ansi256, bgAnsi256, rgbToAnsi256 } from '../core/ansi';
+import { ansiCode, ansiCodes, rgb, bgRgb, ansi256, bgAnsi256, rgbToAnsi256, rgbToAnsi16, ansi256ToAnsi16 } from '../core/ansi';
 import { terminal } from '../utils/terminal';
 import { InputValidator } from '../core/validators';
 import { ValidationError, ErrorCode } from '../core/errors';
@@ -144,8 +144,24 @@ export class Style {
 
     const openCodes = this.codes.map(code => ansiCode(code)).join('');
     const closeCodes = this.resetCodes.map(code => ansiCode(code)).join('');
-    
-    return openCodes + validatedText + closeCodes;
+
+    // A nested style closes with the same code as ours (e.g. 39 for any foreground
+    // colour, 22 for bold and dim). Re-open our code after each such close so the
+    // rest of the text keeps this style.
+    let body = validatedText;
+    if (body.includes('\u001B[')) {
+      const count = this.codes.length;
+      for (let i = 0; i < count; i++) {
+        const resetCode = this.resetCodes[count - 1 - i];
+        if (resetCode === undefined) continue;
+        const close = ansiCode(resetCode);
+        if (body.includes(close)) {
+          body = body.split(close).join(close + ansiCode(this.codes[i]));
+        }
+      }
+    }
+
+    return openCodes + body + closeCodes;
   }
 
   get bold(): Style {
@@ -302,7 +318,10 @@ export class Style {
         } else if (level >= 2) {
           const code = rgbToAnsi256(r, g, b);
           return this.addStyle(ansi256(code), String(ansiCodes.defaultColor));
+        } else if (level >= 1) {
+          return this.addStyle(String(rgbToAnsi16(r, g, b)), String(ansiCodes.defaultColor));
         }
+        return this;
       }
       
       // Check if it's a valid color name or hex with #
@@ -314,12 +333,13 @@ export class Style {
     
     // Handle ANSI 256 color codes
     if (typeof color === 'number') {
-      if (level >= 2) {
+      if (this.options.force || level >= 2) {
         return this.addStyle(ansi256(color), String(ansiCodes.defaultColor));
-      } else {
-        // No support for 256 colors at basic level
-        return this;
+      } else if (level >= 1) {
+        // 16-colour terminal: use the closest basic colour
+        return this.addStyle(String(ansi256ToAnsi16(color)), String(ansiCodes.defaultColor));
       }
+      return this;
     }
     
     // Use ColorProcessor for RGB colors
@@ -331,8 +351,8 @@ export class Style {
       const code = rgbToAnsi256(r, g, b);
       return this.addStyle(ansi256(code), String(ansiCodes.defaultColor));
     } else if (level >= 1) {
-      // Basic color level (1) doesn't support RGB arrays
-      return this;
+      // 16-colour terminal: use the closest basic colour
+      return this.addStyle(String(rgbToAnsi16(r, g, b)), String(ansiCodes.defaultColor));
     }
 
     return this;
@@ -377,8 +397,13 @@ export class Style {
     }
     
     // Handle ANSI 256 color codes
-    if (typeof color === 'number' && level >= 2) {
-      return this.addStyle(bgAnsi256(color), String(ansiCodes.bgDefaultColor));
+    if (typeof color === 'number') {
+      if (this.options.force || level >= 2) {
+        return this.addStyle(bgAnsi256(color), String(ansiCodes.bgDefaultColor));
+      } else if (level >= 1) {
+        return this.addStyle(String(ansi256ToAnsi16(color) + 10), String(ansiCodes.bgDefaultColor));
+      }
+      return this;
     }
     
     // Use ColorProcessor for RGB colors
@@ -390,29 +415,8 @@ export class Style {
       const code = rgbToAnsi256(r, g, b);
       return this.addStyle(bgAnsi256(code), String(ansiCodes.bgDefaultColor));
     } else if (level >= 1) {
-      // Fallback to basic background colors for RGB values
-      const brightness = (r + g + b) / 3;
-      let closestColor = 'white';
-      if (brightness < 64) closestColor = 'black';
-      else if (r > g && r > b) closestColor = 'red';
-      else if (g > r && g > b) closestColor = 'green';
-      else if (b > r && b > g) closestColor = 'blue';
-      else if (r > 128 && g > 128) closestColor = 'yellow';
-      else if (r > 128 && b > 128) closestColor = 'magenta';
-      else if (g > 128 && b > 128) closestColor = 'cyan';
-      
-      const basicBgColors: Record<string, number> = {
-        black: ansiCodes.bgBlack,
-        red: ansiCodes.bgRed,
-        green: ansiCodes.bgGreen,
-        yellow: ansiCodes.bgYellow,
-        blue: ansiCodes.bgBlue,
-        magenta: ansiCodes.bgMagenta,
-        cyan: ansiCodes.bgCyan,
-        white: ansiCodes.bgWhite
-      };
-      
-      return this.addStyle(String(basicBgColors[closestColor]), String(ansiCodes.bgDefaultColor));
+      // 16-colour terminal: use the closest basic background colour
+      return this.addStyle(String(rgbToAnsi16(r, g, b) + 10), String(ansiCodes.bgDefaultColor));
     }
 
     return this;

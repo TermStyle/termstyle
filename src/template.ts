@@ -30,7 +30,8 @@ function parseStyleTags(text: string, helpers: TemplateHelpers): string {
     const tagRegex = /\{([^}]{1,100})\}([^{]{0,10000}?)\{\/\1\}/g;
 
     result = result.replace(tagRegex, (fullMatch, tagName, content) => {
-      const helper = helpers[tagName];
+      // Own keys only: `{constructor}` must not resolve to Object.prototype members.
+      const helper = Object.prototype.hasOwnProperty.call(helpers, tagName) ? helpers[tagName] : undefined;
 
       if (helper instanceof Style) {
         changed = true;
@@ -151,7 +152,8 @@ export function createTemplate(formatter: FormatterProxy, helpers: TemplateHelpe
 }
 
 export function createTemplateTag(options: { formatter?: FormatterProxy; helpers?: TemplateHelpers } = {}): TemplateFunction {
-  const formatter = options.formatter || Formatter.create({ force: true }); // Force colors for template tags
+  // Colours follow terminal detection (NO_COLOR, FORCE_COLOR, TTY) like every other helper.
+  const formatter = options.formatter || Formatter.create();
   const helpers = {
     ...createDefaultHelpers(),
     ...options.helpers
@@ -178,7 +180,7 @@ export function parse(template: string, variables: Record<string, any> = {}): st
 }
 
 function createDefaultHelpers(): TemplateHelpers {
-  const style = new Style([], [], { force: true });
+  const style = new Style();
   
   return {
     bold: style.bold,

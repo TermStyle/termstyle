@@ -35,6 +35,21 @@ export interface Theme {
   styles: ThemeStyles;
 }
 
+type StyleFactory = (base: Style) => Style;
+
+/**
+ * Builds a ThemeStyles object whose styles are created on access, so colour
+ * codes are chosen for the colour level in effect when they are used rather
+ * than the one detected at import time.
+ */
+function lazyStyles(factories: Record<string, StyleFactory>): ThemeStyles {
+  const styles: ThemeStyles = {};
+  for (const [name, factory] of Object.entries(factories)) {
+    Object.defineProperty(styles, name, { get: () => factory(new Style()), enumerable: true, configurable: true });
+  }
+  return styles;
+}
+
 export const defaultTheme: Theme = {
   name: 'default',
   colors: {
@@ -49,19 +64,19 @@ export const defaultTheme: Theme = {
     accent: '#e91e63',
     highlight: '#ffeb3b'
   },
-  styles: {
-    heading1: new Style([], [], { force: true }).bold.underline,
-    heading2: new Style([], [], { force: true }).bold,
-    heading3: new Style([], [], { force: true }).underline,
-    text: new Style([], [], { force: true }),
-    bold: new Style([], [], { force: true }).bold,
-    italic: new Style([], [], { force: true }).italic,
-    underline: new Style([], [], { force: true }).underline,
-    code: new Style([], [], { force: true }).bgColor('#2d2d2d').color('#f8f8f2'),
-    link: new Style([], [], { force: true }).underline.color('#0066cc'),
-    quote: new Style([], [], { force: true }).italic.color('#6c757d'),
-    list: new Style([], [], { force: true }).color('#333333')
-  }
+  styles: lazyStyles({
+    heading1: s => s.bold.underline,
+    heading2: s => s.bold,
+    heading3: s => s.underline,
+    text: s => s,
+    bold: s => s.bold,
+    italic: s => s.italic,
+    underline: s => s.underline,
+    code: s => s.bgColor('#2d2d2d').color('#f8f8f2'),
+    link: s => s.underline.color('#0066cc'),
+    quote: s => s.italic.color('#6c757d'),
+    list: s => s.color('#333333')
+  })
 };
 
 export const themes: Record<string, Theme> = {
@@ -81,19 +96,19 @@ export const themes: Record<string, Theme> = {
       accent: '#c678dd',
       highlight: '#d19a66'
     },
-    styles: {
-      heading1: new Style([], [], { force: true }).bold.color('#61afef'),
-      heading2: new Style([], [], { force: true }).bold.color('#98c379'),
-      heading3: new Style([], [], { force: true }).color('#e5c07b'),
-      text: new Style([], [], { force: true }).color('#abb2bf'),
-      bold: new Style([], [], { force: true }).bold,
-      italic: new Style([], [], { force: true }).italic,
-      underline: new Style([], [], { force: true }).underline,
-      code: new Style([], [], { force: true }).bgColor('#282c34').color('#abb2bf'),
-      link: new Style([], [], { force: true }).underline.color('#61afef'),
-      quote: new Style([], [], { force: true }).italic.color('#5c6370'),
-      list: new Style([], [], { force: true }).color('#abb2bf')
-    }
+    styles: lazyStyles({
+    heading1: s => s.bold.color('#61afef'),
+    heading2: s => s.bold.color('#98c379'),
+    heading3: s => s.color('#e5c07b'),
+    text: s => s.color('#abb2bf'),
+    bold: s => s.bold,
+    italic: s => s.italic,
+    underline: s => s.underline,
+    code: s => s.bgColor('#282c34').color('#abb2bf'),
+    link: s => s.underline.color('#61afef'),
+    quote: s => s.italic.color('#5c6370'),
+    list: s => s.color('#abb2bf')
+  })
   },
   
   ocean: {
@@ -110,19 +125,19 @@ export const themes: Record<string, Theme> = {
       accent: '#f012be',
       highlight: '#ffdc00'
     },
-    styles: {
-      heading1: new Style([], [], { force: true }).bold.color('#0074d9'),
-      heading2: new Style([], [], { force: true }).bold.color('#39cccc'),
-      heading3: new Style([], [], { force: true }).color('#7fdbff'),
-      text: new Style([], [], { force: true }),
-      bold: new Style([], [], { force: true }).bold,
-      italic: new Style([], [], { force: true }).italic,
-      underline: new Style([], [], { force: true }).underline,
-      code: new Style([], [], { force: true }).bgColor('#001f3f').color('#7fdbff'),
-      link: new Style([], [], { force: true }).underline.color('#0074d9'),
-      quote: new Style([], [], { force: true }).italic.color('#39cccc'),
-      list: new Style([], [], { force: true }).color('#0074d9')
-    }
+    styles: lazyStyles({
+    heading1: s => s.bold.color('#0074d9'),
+    heading2: s => s.bold.color('#39cccc'),
+    heading3: s => s.color('#7fdbff'),
+    text: s => s,
+    bold: s => s.bold,
+    italic: s => s.italic,
+    underline: s => s.underline,
+    code: s => s.bgColor('#001f3f').color('#7fdbff'),
+    link: s => s.underline.color('#0074d9'),
+    quote: s => s.italic.color('#39cccc'),
+    list: s => s.color('#0074d9')
+  })
   },
   
   forest: {
@@ -139,25 +154,25 @@ export const themes: Record<string, Theme> = {
       accent: '#ff1493',
       highlight: '#ffd700'
     },
-    styles: {
-      heading1: new Style([], [], { force: true }).bold.color('#228b22'),
-      heading2: new Style([], [], { force: true }).bold.color('#32cd32'),
-      heading3: new Style([], [], { force: true }).color('#8b4513'),
-      text: new Style([], [], { force: true }),
-      bold: new Style([], [], { force: true }).bold,
-      italic: new Style([], [], { force: true }).italic,
-      underline: new Style([], [], { force: true }).underline,
-      code: new Style([], [], { force: true }).bgColor('#013220').color('#90ee90'),
-      link: new Style([], [], { force: true }).underline.color('#228b22'),
-      quote: new Style([], [], { force: true }).italic.color('#8b4513'),
-      list: new Style([], [], { force: true }).color('#228b22')
-    }
+    styles: lazyStyles({
+    heading1: s => s.bold.color('#228b22'),
+    heading2: s => s.bold.color('#32cd32'),
+    heading3: s => s.color('#8b4513'),
+    text: s => s,
+    bold: s => s.bold,
+    italic: s => s.italic,
+    underline: s => s.underline,
+    code: s => s.bgColor('#013220').color('#90ee90'),
+    link: s => s.underline.color('#228b22'),
+    quote: s => s.italic.color('#8b4513'),
+    list: s => s.color('#228b22')
+  })
   }
 };
 
 // Helper function to create theme proxy objects
 export function create(colors: ThemeColors): any {
-  const style = new Style([], [], { force: true });
+  const style = new Style();
   const proxy: any = {};
   
   // Add color methods
@@ -203,6 +218,17 @@ export class ThemeManager {
     }
   }
 
+  /**
+   * Registers a theme built from a colour palette (and optional styles) and
+   * makes it the current theme.
+   */
+  create(name: string, colors: ThemeColors, styles: ThemeStyles = {}): Theme {
+    const theme: Theme = { name, colors: { ...colors }, styles: { ...styles } };
+    this.customThemes[name] = theme;
+    this.currentTheme = theme;
+    return theme;
+  }
+
   getColor(colorName: string): string | [number, number, number] | undefined {
     return this.currentTheme.colors[colorName];
   }
@@ -218,8 +244,7 @@ export class ThemeManager {
     Object.entries(this.currentTheme.colors).forEach(([name, color]) => {
       if (color) {
         themedFormatters[name] = (text: string) => {
-          const style = new Style([], [], { force: true });
-          return style.color(color).apply(text);
+          return new Style().color(color).apply(text);
         };
       }
     });

@@ -6,6 +6,16 @@
 import { hideCursor, showCursor } from './ansi';
 import { safeExecute } from './safe-utils';
 
+/**
+ * Cursor escape codes only make sense on an interactive terminal; written to a
+ * pipe or log file they are just garbage, so they are skipped there.
+ */
+function writeToTerminal(sequence: string): boolean {
+  if (typeof process === 'undefined' || !process.stdout || !process.stdout.isTTY) return false;
+  process.stdout.write(sequence);
+  return true;
+}
+
 export class CursorManager {
   private static instance: CursorManager;
   private hiddenBy = new Set<string>();
@@ -26,8 +36,7 @@ export class CursorManager {
     
     if (!this.isHidden) {
       safeExecute(() => {
-        if (typeof process !== 'undefined' && process.stdout) {
-          process.stdout.write(hideCursor());
+        if (writeToTerminal(hideCursor())) {
           this.isHidden = true;
         }
       }, undefined);
@@ -43,10 +52,8 @@ export class CursorManager {
     // Only show cursor if no other components need it hidden
     if (this.hiddenBy.size === 0 && this.isHidden) {
       safeExecute(() => {
-        if (typeof process !== 'undefined' && process.stdout) {
-          process.stdout.write(showCursor());
-          this.isHidden = false;
-        }
+        writeToTerminal(showCursor());
+        this.isHidden = false;
       }, undefined);
     }
   }
@@ -58,10 +65,8 @@ export class CursorManager {
     this.hiddenBy.clear();
     if (this.isHidden) {
       safeExecute(() => {
-        if (typeof process !== 'undefined' && process.stdout) {
-          process.stdout.write(showCursor());
-          this.isHidden = false;
-        }
+        writeToTerminal(showCursor());
+        this.isHidden = false;
       }, undefined);
     }
   }

@@ -275,7 +275,8 @@ describe('Regression Tests: Ensure previous fixes still work', () => {
     const result = fmt.red.bold('Test');
 
     expect(result).toContain('Test');
-    expect(result).toMatch(/\x1b\[\d+m/); // Has ANSI codes
+    // eslint-disable-next-line no-control-regex
+    expect(result).toMatch(/\u001B\[\d+m/); // Has ANSI codes
   });
 });
 

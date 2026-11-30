@@ -1,26 +1,31 @@
 {
   "name": "@oxog/termstyle",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A powerful, feature-rich CLI text formatting library with zero dependencies. Supports colors, gradients, animations, progress bars, and more.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "require": "./dist/index.js",
-      "import": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     },
     "./package.json": "./package.json"
   },
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/termstyle/termstyle.git"
+    "url": "git+https://github.com/TermStyle/termstyle.git"
   },
-  "homepage": "https://github.com/termstyle/termstyle#readme",
+  "homepage": "https://github.com/TermStyle/termstyle#readme",
   "bugs": {
-    "url": "https://github.com/termstyle/termstyle/issues"
+    "url": "https://github.com/TermStyle/termstyle/issues"
   },
   "scripts": {
     "build": "tsup",
@@ -30,11 +35,13 @@
     "test:coverage": "jest --config jest.config.advanced.js --coverage",
     "test:unit": "jest --config jest.config.advanced.js --testPathPattern=tests/unit",
     "test:integration": "jest --config jest.config.advanced.js --testPathPattern=tests/integration",
-    "test:ci": "npm run lint && npm run typecheck && npm run test:coverage",
-    "lint": "eslint src tests --ext .ts --no-error-on-unmatched-pattern",
+    "test:package": "node scripts/check-package.mjs",
+    "test:ci": "npm run check",
+    "lint": "eslint src tests --ext .ts --max-warnings=0",
     "lint:fix": "eslint src tests --ext .ts --fix",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run test:ci && npm run build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "precommit": "lint-staged"
   },
   "keywords": [

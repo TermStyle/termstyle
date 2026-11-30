@@ -204,12 +204,12 @@ const progressBar = termstyle.progressBar({
 
 // Update progress
 progressBar.update(25);  // 25%
-console.log(progressBar.render());
+console.log(progressBar.getRenderString());
 // ██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25%
 
 // Or use tick to increment
 progressBar.tick(25);  // Now at 50%
-console.log(progressBar.render());
+console.log(progressBar.getRenderString());
 
 // Simple progress bar string
 console.log(termstyle.bar(0.5, 1, { width: 20 }));
