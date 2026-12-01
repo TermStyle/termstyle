@@ -39,7 +39,7 @@ export class Style {
     
     try {
       // Safely parse the code number
-      const codeNum = parseInt(code.split(';')[0], 10);
+      const codeNum = parseInt(code.split(';')[0]!, 10);
       if (isNaN(codeNum)) {
         // Invalid code, just add it without conflict resolution
         return new Style(
@@ -56,8 +56,8 @@ export class Style {
         // Remove previous foreground colors
         const indicesToRemove: number[] = [];
         for (let i = newCodes.length - 1; i >= 0; i--) {
-          const existingCode = newCodes[i];
-          const existingCodeNum = parseInt(existingCode.split(';')[0], 10);
+          const existingCode = newCodes[i]!;
+          const existingCodeNum = parseInt(existingCode.split(';')[0]!, 10);
           if (!isNaN(existingCodeNum)) {
             const isExistingFgColor = (existingCodeNum >= 30 && existingCodeNum <= 37) || 
                                       (existingCodeNum >= 90 && existingCodeNum <= 97) || 
@@ -70,7 +70,7 @@ export class Style {
         
         // Remove in reverse order to maintain indices
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
-          const index = indicesToRemove[i];
+          const index = indicesToRemove[i]!;
           if (index >= 0 && index < newCodes.length) {
             newCodes.splice(index, 1);
             // FIX BUG-FUNC-004: Use actual code index, not loop variable
@@ -87,8 +87,8 @@ export class Style {
         // Remove previous background colors
         const indicesToRemove: number[] = [];
         for (let i = newCodes.length - 1; i >= 0; i--) {
-          const existingCode = newCodes[i];
-          const existingCodeNum = parseInt(existingCode.split(';')[0], 10);
+          const existingCode = newCodes[i]!;
+          const existingCodeNum = parseInt(existingCode.split(';')[0]!, 10);
           if (!isNaN(existingCodeNum)) {
             const isExistingBgColor = (existingCodeNum >= 40 && existingCodeNum <= 47) || 
                                       (existingCodeNum >= 100 && existingCodeNum <= 107) || 
@@ -101,7 +101,7 @@ export class Style {
         
         // Remove in reverse order to maintain indices
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
-          const index = indicesToRemove[i];
+          const index = indicesToRemove[i]!;
           if (index >= 0 && index < newCodes.length) {
             newCodes.splice(index, 1);
             // FIX BUG-FUNC-004: Use actual code index, not loop variable
@@ -156,7 +156,7 @@ export class Style {
         if (resetCode === undefined) continue;
         const close = ansiCode(resetCode);
         if (body.includes(close)) {
-          body = body.split(close).join(close + ansiCode(this.codes[i]));
+          body = body.split(close).join(close + ansiCode(this.codes[i]!));
         }
       }
     }

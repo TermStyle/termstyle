@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest';
 /**
  * INTEGRATION TESTS FOR BUG FIXES
  * Tests that verify fixes work in real-world scenarios
@@ -65,7 +66,7 @@ describe('Integration: Gradient Effects', () => {
 });
 
 describe('Integration: Animation Components', () => {
-  test('should create and dispose animation without errors', (done) => {
+  test('should create and dispose animation without errors', () => new Promise<void>((done) => {
     const animation = new Animation('Loading...', 'pulse', {
       duration: 100,
       iterations: 1,
@@ -76,7 +77,7 @@ describe('Integration: Animation Components', () => {
     });
 
     animation.start();
-  }, 5000);
+  }), 5000);
 
   test('should create spinner with all frames', () => {
     const spinner = new Spinner('Processing', 'dots');
@@ -196,7 +197,7 @@ describe('Integration: Error Recovery', () => {
     const style = new Style([], [], { force: true });
 
     // Invalid color should return unchanged style (no throw in production)
-    const result = style.color('not-a-color' as any);
+    const result = style.color('not-a-color');
     expect(result).toBeDefined();
   });
 

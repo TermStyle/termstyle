@@ -3,7 +3,7 @@
  * Provides comprehensive validation for all user inputs
  */
 
-import { ColorInput, RGBTuple } from './color-processor';
+import { type ColorInput, type RGBTuple } from './color-processor';
 
 export type ValidatedColor = {
   type: 'rgb' | 'hex' | 'name' | 'number';
@@ -169,9 +169,9 @@ export class InputValidator {
       // Check rgb()
       const rgbMatch = trimmed.match(this.RGB_PATTERN);
       if (rgbMatch) {
-        const r = parseInt(rgbMatch[1], 10);
-        const g = parseInt(rgbMatch[2], 10);
-        const b = parseInt(rgbMatch[3], 10);
+        const r = parseInt(rgbMatch[1]!, 10);
+        const g = parseInt(rgbMatch[2]!, 10);
+        const b = parseInt(rgbMatch[3]!, 10);
         
         return this.validateColor([r, g, b]);
       }
@@ -291,6 +291,7 @@ export class InputValidator {
     if (typeof text !== 'string') {
       // Try to convert to string
       try {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- any value is converted as in 1.x
         const converted = String(text);
         return this.validateText(converted);
       } catch {

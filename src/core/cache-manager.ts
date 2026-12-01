@@ -4,8 +4,8 @@
  */
 
 import { LRUCacheOptimized } from './lru-cache-optimized';
-import { RGBTuple } from './color-processor';
-import { Style } from '../styles/style';
+import { type RGBTuple } from './color-processor';
+import { type Style } from '../styles/style';
 
 export interface CacheStats {
   hits: number;

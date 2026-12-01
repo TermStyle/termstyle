@@ -95,6 +95,7 @@ export class ConditionalFormatter {
 
 export function conditional(): ConditionalFormatter;
 export function conditional(condition: any, options?: ConditionalOptions): any;
+// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- implementation signature as published in 1.x
 export function conditional(condition?: any, options?: ConditionalOptions): any & { when: (...args: any[]) => any } {
   // If no arguments provided, return a new ConditionalFormatter for chaining
   if (arguments.length === 0) {
@@ -115,8 +116,9 @@ function createNoOpProxy(): any {
     const [first] = args;
     if (Array.isArray(first) && 'raw' in first) {
       // Tagged template: return the plain interpolated text
-      return String.raw({ raw: first as unknown as readonly string[] }, ...args.slice(1));
+      return String.raw({ raw: first }, ...args.slice(1));
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- any value is printed as in 1.x
     return first == null ? '' : String(first);
   };
 
@@ -157,7 +159,7 @@ export class LogFormatter {
   private timestamp: boolean;
 
   constructor(options: { minLevel?: string; usePrefix?: boolean; timestamp?: boolean } = {}) {
-    this.minLevel = logLevels[options.minLevel || 'info'].value;
+    this.minLevel = logLevels[options.minLevel || 'info']!.value;
     this.usePrefix = options.usePrefix ?? true;
     this.timestamp = options.timestamp ?? false;
   }
@@ -243,7 +245,7 @@ export function color(input: string, fallback?: string | Style): string {
   
   // Handle fallback - if it's a Style object, apply it to the input
   if (fallback && typeof fallback === 'object' && 'apply' in fallback) {
-    return (fallback as Style).apply(input);
+    return (fallback).apply(input);
   }
   
   return (fallback as string) || input;
@@ -256,7 +258,7 @@ conditional.when = function(condition: Condition | (() => Promise<boolean>), tex
       const result = condition();
       // Handle async functions that return promises
       if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
-        return (result as Promise<boolean>).then((isTrue: boolean) => {
+        return (result).then((isTrue: boolean) => {
           if (isTrue && style) {
             if (typeof style === 'string') {
               return style;
@@ -281,7 +283,7 @@ conditional.when = function(condition: Condition | (() => Promise<boolean>), tex
     }
     
     // Handle boolean conditions
-    const isTrue = condition as boolean;
+    const isTrue = condition;
     if (isTrue && style) {
       if (typeof style === 'string') {
         return style;

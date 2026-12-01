@@ -1,7 +1,7 @@
 import { Style } from '../styles/style';
 import { terminal } from '../utils/terminal';
 import { tokenizeAnsi } from '../core/ansi';
-import { ColorProcessor, RGBTuple } from '../core/color-processor';
+import { ColorProcessor, type RGBTuple } from '../core/color-processor';
 import { StringBuilder } from '../core/string-builder';
 import { cacheManager } from '../core/cache-manager';
 import { InputValidator } from '../core/validators';
@@ -119,7 +119,7 @@ function interpolateHsv(
   const s = Math.max(0, Math.min(100, interpolateLinear(s1, s2, factor)));
   const v = Math.max(0, Math.min(100, interpolateLinear(v1, v2, factor)));
 
-  return hsvToRgb(h, s, v) as RGBTuple;
+  return hsvToRgb(h, s, v);
 }
 
 // Gradients are cached by their exact input. Long texts are not cached: they are
@@ -173,7 +173,7 @@ function optimizedGradientBase(
   
   if (validColors.length === 0) return validatedText;
   if (validColors.length === 1) {
-    const color = validColors[0];
+    const color = validColors[0]!;
     const rgb = convertColorInput(color);
     return new Style([], [], {}).color([rgb[0], rgb[1], rgb[2]]).apply(validatedText);
   }
@@ -236,9 +236,9 @@ function optimizedGradientBase(
     const segmentLength = segmentEnd - segmentStart;
     const segmentProgress = segmentLength > 0 ? (i - segmentStart) / segmentLength : 0;
     
-    const startColor = colorStops[segment];
+    const startColor = colorStops[segment]!;
     // Ensure we don't go out of bounds for the last segment
-    const endColor = colorStops[Math.min(segment + 1, colorStops.length - 1)];
+    const endColor = colorStops[Math.min(segment + 1, colorStops.length - 1)]!;
     
     let r: number, g: number, b: number;
     

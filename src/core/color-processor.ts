@@ -276,21 +276,21 @@ export class ColorProcessor {
       
       // Check if it's a color name
       if (trimmed in colorNames) {
-        return hexToRgb(colorNames[trimmed]) as RGBTuple;
+        return hexToRgb(colorNames[trimmed]!);
       }
       
       // Check if it's a hex color
       if (this.isValidHex(input)) {
-        return hexToRgb(input) as RGBTuple;
+        return hexToRgb(input);
       }
       
       // Handle rgb() and rgba() functions
       const rgbMatch = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/);
       if (rgbMatch) {
         return [
-          Math.max(0, Math.min(255, parseInt(rgbMatch[1], 10))),
-          Math.max(0, Math.min(255, parseInt(rgbMatch[2], 10))),
-          Math.max(0, Math.min(255, parseInt(rgbMatch[3], 10)))
+          Math.max(0, Math.min(255, parseInt(rgbMatch[1]!, 10))),
+          Math.max(0, Math.min(255, parseInt(rgbMatch[2]!, 10))),
+          Math.max(0, Math.min(255, parseInt(rgbMatch[3]!, 10)))
         ] as RGBTuple;
       }
 
@@ -298,9 +298,9 @@ export class ColorProcessor {
       const hslMatch = trimmed.match(/^hsla?\((\d+),\s*(\d+)%,\s*(\d+)%(?:,\s*[\d.]+)?\)$/);
       if (hslMatch) {
         return this.hslToRgb(
-          parseInt(hslMatch[1], 10),
-          parseInt(hslMatch[2], 10),
-          parseInt(hslMatch[3], 10)
+          parseInt(hslMatch[1]!, 10),
+          parseInt(hslMatch[2]!, 10),
+          parseInt(hslMatch[3]!, 10)
         );
       }
     }

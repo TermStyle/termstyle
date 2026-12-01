@@ -211,7 +211,7 @@ const isWide = (cp: number): boolean => {
   let hi = WIDE_RANGES.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    const [from, to] = WIDE_RANGES[mid];
+    const [from, to] = WIDE_RANGES[mid]!;
     if (cp < from) hi = mid - 1;
     else if (cp > to) lo = mid + 1;
     else return true;

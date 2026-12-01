@@ -135,6 +135,7 @@ export function clamp(value: number, min: number, max: number): number {
  * Safe object property access
  */
 export function safeGet<T>(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public 1.x signature
   obj: any,
   path: string | string[],
   defaultValue?: T
@@ -144,22 +145,22 @@ export function safeGet<T>(
   }
 
   const keys = Array.isArray(path) ? path : path.split('.');
-  let current = obj;
+  let current: unknown = obj;
 
   for (const key of keys) {
     if (current == null || typeof current !== 'object' || !(key in current)) {
       return defaultValue;
     }
-    current = current[key];
+    current = (current as Record<string, unknown>)[key];
   }
 
-  return current;
+  return current as T;
 }
 
 /**
  * Debounce function to prevent excessive calls
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   func: T,
   delay: number
 ): (...args: Parameters<T>) => void {
@@ -179,7 +180,7 @@ export function debounce<T extends (...args: any[]) => any>(
 /**
  * Throttle function to limit call frequency
  */
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: never[]) => unknown>(
   func: T,
   delay: number
 ): (...args: Parameters<T>) => void {

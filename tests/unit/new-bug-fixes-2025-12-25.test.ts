@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 /**
  * Comprehensive Bug Fix Tests - 2025-12-25
  * Tests for all bugs discovered and fixed in this session
@@ -242,10 +243,10 @@ describe('BUG-005: Type safety improvements in Formatter', () => {
     const result1 = fmt.red('test');
     expect(result1).toContain('test');
 
-    const result2 = (fmt.red as any)('multiple', 'args', 'here');
+    const result2 = (fmt.red)('multiple', 'args', 'here');
     expect(typeof result2).toBe('string');
 
-    const result3 = (fmt.blue as any)`Template ${123}`;
+    const result3 = (fmt.blue)`Template ${123}`;
     expect(typeof result3).toBe('string');
   });
 });

@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest';
 /**
  * BUG FIX VERIFICATION TESTS
  * Tests for all bugs identified and fixed in the comprehensive analysis

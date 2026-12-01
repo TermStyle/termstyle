@@ -1,12 +1,8 @@
 /**
- * Jest Setup File
- * Provides test utilities and global configuration
+ * Vitest setup file: global test configuration.
  */
+import { beforeAll, afterAll } from 'vitest';
 
-// FIX BUG-003: Remove deprecated namespace usage and unused variable
-// Jest matchers are automatically available through @types/jest
-
-// Setup test environment
 beforeAll(() => {
   // Global test setup
 });
@@ -14,5 +10,3 @@ beforeAll(() => {
 afterAll(() => {
   // Global test cleanup
 });
-
-export {};

@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 /**
  * Regression tests for the 1.1.0 hardening pass.
  * Each block reproduces a defect that shipped in 1.0.1.
@@ -201,7 +202,7 @@ describe('gradient', () => {
   it('does not corrupt ANSI sequences already in the text', () => {
     colourful(() => {
       const bold = Formatter.create({ force: true }).bold('ab');
-      const out = gradient(bold, ['red', 'blue']) as string;
+      const out = gradient(bold, ['red', 'blue']);
       expect(out.startsWith(`${ESC}1m`)).toBe(true);
       expect(out.endsWith(`${ESC}22m`)).toBe(true);
       expect(stripAnsi(out)).toBe('ab');
@@ -212,16 +213,16 @@ describe('gradient', () => {
     // Same length and same 32-bit FNV-1a hash: the 1.0.1 cache key could not tell them apart.
     colourful(() => {
       cacheManager.clear();
-      const a = gradient('4H1aaa', ['red', 'blue']) as string;
-      const b = gradient('7HAbaa', ['red', 'blue']) as string;
+      const a = gradient('4H1aaa', ['red', 'blue']);
+      const b = gradient('7HAbaa', ['red', 'blue']);
       expect(stripAnsi(a)).toBe('4H1aaa');
       expect(stripAnsi(b)).toBe('7HAbaa');
     });
   });
 
   it('does not reuse output rendered for another colour level', () => {
-    const truecolor = withEnv({ FORCE_COLOR: '3' }, false, () => gradient('level', ['red', 'blue']) as string);
-    const ansi256 = withEnv({ FORCE_COLOR: '2' }, false, () => gradient('level', ['red', 'blue']) as string);
+    const truecolor = withEnv({ FORCE_COLOR: '3' }, false, () => gradient('level', ['red', 'blue']));
+    const ansi256 = withEnv({ FORCE_COLOR: '2' }, false, () => gradient('level', ['red', 'blue']));
     expect(truecolor).toContain('38;2;');
     expect(ansi256).toContain('38;5;');
   });
@@ -233,7 +234,7 @@ describe('helpers respect colour detection instead of forcing colours', () => {
       expect(templateParse('{red}x{/red}')).toBe('x');
       expect(createTemplateTag()`{bold}x{/bold}`).toBe('x');
       expect(conditional(true).red('x')).toBe('x');
-      expect(new ThemeManager().applyTheme().primary('x')).toBe('x');
+      expect(new ThemeManager().applyTheme().primary!('x')).toBe('x');
       expect(termstyle.template`{red}x{/red}`).toBe('x');
     });
   });
@@ -245,7 +246,7 @@ describe('helpers respect colour detection instead of forcing colours', () => {
 
 describe('README examples', () => {
   it('themes can be looked up by name', () => {
-    expect(themes.ocean.name).toBe('ocean');
+    expect(themes.ocean!.name).toBe('ocean');
   });
 
   it('ThemeManager#create registers and activates a custom theme', () => {
@@ -253,7 +254,7 @@ describe('README examples', () => {
     manager.create('myTheme', { primary: '#007acc', success: '#4caf50' });
     expect(manager.getCurrentTheme()).toBe('myTheme');
     withEnv({ FORCE_COLOR: '3' }, false, () => {
-      expect(manager.applyTheme().primary('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);
+      expect(manager.applyTheme().primary!('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);
     });
   });
 
@@ -286,7 +287,7 @@ describe('Spinner', () => {
     };
   };
 
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it('accepts the README options object form', () => {
     const out = capture(false);
@@ -308,14 +309,14 @@ describe('Spinner', () => {
   });
 
   it('erases the previous frame so shorter text leaves no residue', () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const out = capture(true);
     try {
       const s = new Spinner('a long piece of text');
       s.start();
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       s.update('short');
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       const frame = out.writes.filter(w => w.includes('short')).pop();
       expect(frame).toContain(`${ESC}2K`);
       s.dispose();
@@ -325,13 +326,13 @@ describe('Spinner', () => {
   });
 
   it('applies the color option to the frame', () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const out = capture(true);
     try {
       withEnv({ FORCE_COLOR: '1' }, true, () => {
         const s = new Spinner('x', { spinner: 'line', color: 'cyan' });
         s.start();
-        jest.advanceTimersByTime(200);
+        vi.advanceTimersByTime(200);
         expect(out.writes.join('')).toContain(`${ESC}36m-${ESC}39m`);
         s.dispose();
       });
@@ -341,12 +342,12 @@ describe('Spinner', () => {
   });
 
   it('does not animate or write cursor codes when stdout is not a TTY', () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const out = capture(false);
     try {
       const s = new Spinner('working');
       s.start();
-      jest.advanceTimersByTime(500);
+      vi.advanceTimersByTime(500);
       s.succeed('done');
       const all = out.writes.join('');
       expect(all).not.toContain('\r');

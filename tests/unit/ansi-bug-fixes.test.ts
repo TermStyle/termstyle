@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest';
 /**
  * ANSI Module Bug Fix Test Suite
  * Tests for bugs identified and fixed in ansi.ts
@@ -189,8 +190,8 @@ describe('Integration Tests - hexToRgb in Color Processing Pipeline', () => {
     }).not.toThrow();
   });
 
-  test('should prevent NaN from propagating to ANSI codes', () => {
-    const { rgb } = require('../../src/core/ansi');
+  test('should prevent NaN from propagating to ANSI codes', async () => {
+    const { rgb } = await import('../../src/core/ansi');
 
     // Get RGB from malformed hex
     const [r, g, b] = hexToRgb('#gggggg');

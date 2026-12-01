@@ -51,7 +51,7 @@ export interface ErrorDetails {
 export class TermStyleError extends Error {
   public readonly code: ErrorCode;
   public readonly details?: Record<string, unknown>;
-  public readonly cause?: Error;
+  public override readonly cause?: Error;
   public readonly suggestions?: string[];
   public readonly timestamp: Date;
 
@@ -265,7 +265,7 @@ export class ErrorRecovery {
   /**
    * Wrap a function with error boundary
    */
-  static withErrorBoundary<T extends (...args: any[]) => any>(
+  static withErrorBoundary<T extends (...args: never[]) => unknown>(
     fn: T,
     errorHandler: (error: Error) => ReturnType<T> | void
   ): T {
@@ -285,7 +285,7 @@ export class ErrorRecovery {
   /**
    * Create a safe version of a function that never throws
    */
-  static makeSafe<T extends (...args: any[]) => any>(
+  static makeSafe<T extends (...args: never[]) => unknown>(
     fn: T,
     defaultValue: ReturnType<T>
   ): T {

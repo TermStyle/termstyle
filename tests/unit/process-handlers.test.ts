@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 /**
  * The library must restore the cursor on exit without changing how the host
  * process reacts to signals, uncaught exceptions or unhandled rejections.
@@ -5,7 +6,7 @@
 import { spawnSync } from 'child_process';
 import { join } from 'path';
 
-const fixture = join(__dirname, '../fixtures/process-handlers.ts');
+const fixture = join(__dirname, '../fixtures/process-handlers.cts');
 
 function run(mode: string, tty = false) {
   const env = { ...process.env };

@@ -23,7 +23,7 @@ We use GitHub to host code, to track issues and feature requests, as well as acc
 
 ### Prerequisites
 
-- Node.js 14+ 
+- Node.js 18+ (20+ for development)
 - npm 7+ (or yarn/pnpm equivalent)
 - Git
 

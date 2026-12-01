@@ -1,5 +1,5 @@
 import { Style } from './styles/style';
-import { Formatter, FormatterProxy } from './formatter';
+import { Formatter, type FormatterProxy } from './formatter';
 
 export type TemplateFunction = (strings: TemplateStringsArray, ...values: any[]) => string;
 
@@ -127,13 +127,13 @@ export function createTemplate(formatter: FormatterProxy, helpers: TemplateHelpe
           // Fix: Check bounds before accessing array element
           if (i + 1 < mutableStrings.length) {
             // Check if the next string starts with a backtick (template literal)
-            const nextStr = mutableStrings[i + 1];
+            const nextStr = mutableStrings[i + 1]!;
             // FIX BUG-SEC-011: Use non-greedy match with limits to prevent ReDoS
             const backtickMatch = nextStr.match(/^`([^`]{0,10000})`(.{0,50000})/);
             if (backtickMatch) {
               // Apply the style to the content and update the next string
               result += value.apply(backtickMatch[1]);
-              mutableStrings[i + 1] = backtickMatch[2];
+              mutableStrings[i + 1] = backtickMatch[2]!;
               return;
             }
           }

@@ -3,7 +3,8 @@ const mode = process.argv[2];
 if (process.argv[3] === 'tty') {
   Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
 }
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+ 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded through tsx/cjs in a child process
 const { progressBar, spinner } = require('../../src/index');
 
 const bar = progressBar({ stream: { write: () => true, writable: true } });

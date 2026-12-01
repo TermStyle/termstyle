@@ -1,6 +1,6 @@
 import { eraseLine } from '../core/ansi';
 import { Style } from '../styles/style';
-import { ResourceManager, Disposable } from '../core/resource-manager';
+import { ResourceManager, type Disposable } from '../core/resource-manager';
 import { cursorManager } from '../core/cursor-manager';
 import { safeExecute, safeDivide } from '../core/safe-utils';
 import { InputValidator } from '../core/validators';

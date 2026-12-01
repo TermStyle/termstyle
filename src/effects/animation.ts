@@ -1,6 +1,6 @@
 import { eraseLine } from '../core/ansi';
 import { Style } from '../styles/style';
-import { ResourceManager, Disposable } from '../core/resource-manager';
+import { ResourceManager, type Disposable } from '../core/resource-manager';
 import { cursorManager } from '../core/cursor-manager';
 import { safeExecute } from '../core/safe-utils';
 import { InputValidator } from '../core/validators';
@@ -319,6 +319,7 @@ export interface SpinnerOptions {
   /** Text shown next to the spinner. */
   text?: string;
   /** Name of a built-in spinner (see `spinners`). Unknown names fall back to `dots`. */
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- SpinnerName documents the built-in names
   spinner?: SpinnerName | string;
   /** Colour of the spinner frame: a colour name, hex string, ANSI-256 index or RGB tuple. */
   color?: string | number | [number, number, number];
@@ -426,7 +427,7 @@ export class Spinner implements Disposable {
       }
 
       const success = safeExecute(() => {
-        const frame = this.frames[this.currentFrame];
+        const frame = this.frames[this.currentFrame]!;
         const styled = this.frameStyle ? this.frameStyle.apply(frame) : frame;
         // Erase the whole line so a shorter text leaves no residue behind.
         process.stdout.write(`\r${eraseLine()}${styled} ${this._text}`);

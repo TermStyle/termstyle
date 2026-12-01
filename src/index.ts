@@ -1,45 +1,45 @@
-import { Formatter, FormatterAPI } from './formatter';
-import { Style, StyleOptions } from './styles/style';
-import { terminal, getTerminalInfo, detectColorLevel, TerminalInfo, ColorDetectionInput } from './utils/terminal';
-import { gradientEnhanced as gradient, rainbow, GradientOptions } from './effects/gradient';
+import { Formatter, type FormatterAPI } from './formatter';
+import { Style, type StyleOptions } from './styles/style';
+import { terminal, getTerminalInfo, detectColorLevel, type TerminalInfo, type ColorDetectionInput } from './utils/terminal';
+import { gradientEnhanced as gradient, rainbow, type GradientOptions } from './effects/gradient';
 import { 
   animate, 
   Animation, 
-  AnimationType, 
-  AnimationOptions,
+  type AnimationType, 
+  type AnimationOptions,
   spinner,
   Spinner,
-  SpinnerName,
+  type SpinnerName,
   spinners
 } from './effects/animation';
-import { box, BoxOptions, BoxStyle } from './effects/box';
+import { box, type BoxOptions, type BoxStyle } from './effects/box';
 import { 
   progressBar, 
   ProgressBar, 
-  ProgressBarOptions,
+  type ProgressBarOptions,
   multiProgress,
   MultiProgress,
-  MultiProgressOptions,
+  type MultiProgressOptions,
   bar
 } from './effects/progress';
-import { createTemplateTag, TemplateFunction, TemplateHelpers, parse as templateParse } from './template';
+import { createTemplateTag, type TemplateFunction, type TemplateHelpers, parse as templateParse } from './template';
 import { 
-  Theme, 
+  type Theme, 
   ThemeManager, 
   themes, 
   defaultTheme,
-  ThemeColors,
-  ThemeStyles,
+  type ThemeColors,
+  type ThemeStyles,
   create as themeCreate
 } from './themes/theme';
 import {
   conditional,
   ConditionalFormatter,
-  ConditionalOptions,
+  type ConditionalOptions,
   createLogFormatter,
   LogFormatter,
   createStatusFormatter,
-  StatusFormatter,
+  type StatusFormatter,
   logLevels,
   color as conditionalColor
 } from './conditional';
@@ -140,6 +140,7 @@ const termstyle = Object.assign(formatter, {
   stripAnsi,
   stringWidth,
   
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- static create() does not use `this`
   create: Formatter.create
 }) as unknown as TermStyle;
 

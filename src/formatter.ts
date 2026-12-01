@@ -1,4 +1,4 @@
-import { Style, StyleOptions } from './styles/style';
+import { Style, type StyleOptions } from './styles/style';
 import { stripAnsi } from './core/ansi';
 
 type FormatterFunction = {
@@ -54,7 +54,7 @@ export class Formatter {
             };
           }
         }
-        return target[prop as keyof FormatterProxy];
+        return target[prop];
       }
     });
   }

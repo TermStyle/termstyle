@@ -58,8 +58,8 @@ export function detectColorLevel({ env, isTTY, platform = process.platform, osRe
 
   if (platform === 'win32') {
     const parts = (osRelease ?? safeRelease()).split('.');
-    const major = Number.parseInt(parts[0], 10);
-    const build = Number.parseInt(parts[2], 10);
+    const major = Number.parseInt(parts[0]!, 10);
+    const build = Number.parseInt(parts[2]!, 10);
     if (Number.isNaN(major) || Number.isNaN(build)) return 1;
     if (major >= 10 && build >= 10586) return build >= 14931 ? 3 : 2;
     return 1;
@@ -75,7 +75,7 @@ export function detectColorLevel({ env, isTTY, platform = process.platform, osRe
   if (colorterm === 'truecolor' || colorterm === '24bit') return 3;
   if (env.TERM === 'xterm-kitty' || env.TERM === 'xterm-ghostty' || env.TERM === 'wezterm') return 3;
   if (env.TERM_PROGRAM === 'iTerm.app') {
-    const major = Number.parseInt((env.TERM_PROGRAM_VERSION || '').split('.')[0], 10);
+    const major = Number.parseInt((env.TERM_PROGRAM_VERSION || '').split('.')[0]!, 10);
     return major >= 3 ? 3 : 2;
   }
   if (env.TERM_PROGRAM === 'Apple_Terminal') return 2;

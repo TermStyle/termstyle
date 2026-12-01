@@ -1,3 +1,4 @@
+import { describe, test, expect, vi } from 'vitest';
 /**
  * Comprehensive Bug Fix Test Suite
  * Tests for all bugs identified and fixed in comprehensive repository analysis
@@ -58,9 +59,9 @@ describe('BUG-012: Memory Leak in Terminal Resize Listener', () => {
 });
 
 describe('BUG-016: Error Handler Error Logging', () => {
-  test('should log errors in error handlers', () => {
-    const { safeExecute } = require('../../src/core/safe-utils');
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+  test('should log errors in error handlers', async () => {
+    const { safeExecute } = await import('../../src/core/safe-utils');
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const result = safeExecute(
       () => {
@@ -82,8 +83,8 @@ describe('BUG-016: Error Handler Error Logging', () => {
   });
 
   test('should log errors in async error handlers', async () => {
-    const { safeExecuteAsync } = require('../../src/core/safe-utils');
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    const { safeExecuteAsync } = await import('../../src/core/safe-utils');
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const result = await safeExecuteAsync(
       async () => {

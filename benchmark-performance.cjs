@@ -13,7 +13,7 @@ async function runBenchmark() {
   // Force color support for testing
   process.env.FORCE_COLOR = '3';
   
-  const termstyle = require('./dist/index.js');
+  const termstyle = require('./dist/index.cjs');
   const ts = termstyle.default;
   const { gradient, style } = termstyle;
   
@@ -94,7 +94,7 @@ async function runBenchmark() {
   // Get cache stats
   try {
     // Try to access cache manager from the internal structure
-    const { cacheManager } = require('./dist/index.js');
+    const { cacheManager } = require('./dist/index.cjs');
     
     if (cacheManager && cacheManager.getStats) {
       const stats = cacheManager.getStats();

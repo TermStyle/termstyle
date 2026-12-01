@@ -87,16 +87,19 @@ export class ResourceManager {
 /**
  * Helper decorator for auto-registering disposable classes
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a mixin constructor must take `...args: any[]`
 export function autoDispose<T extends new (...args: any[]) => Disposable>(
   constructor: T
 ) {
   return class extends constructor {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a mixin constructor must take `...args: any[]`
     constructor(...args: any[]) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- forwarded unchanged
       super(...args);
       ResourceManager.register(this);
     }
 
-    dispose(): void {
+    override dispose(): void {
       ResourceManager.unregister(this);
       super.dispose();
     }

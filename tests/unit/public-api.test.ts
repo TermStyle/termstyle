@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 /**
  * Behaviour of the documented public API (README examples), at a forced colour level.
  */
@@ -98,21 +99,21 @@ describe('README: effects', () => {
     const out = rainbow('Rainbow') as string;
     expect(stripAnsi(out)).toBe('Rainbow');
     expect(out.match(/38;2;/g)).toHaveLength(7);
-    const g = gradient('Gradient text', ['red', 'yellow', 'green']) as string;
+    const g = gradient('Gradient text', ['red', 'yellow', 'green']);
     expect(stripAnsi(g)).toBe('Gradient text');
-    expect(stripAnsi(gradient('Smooth', ['#ff0000', '#00ff00', '#0000ff']) as string)).toBe('Smooth');
+    expect(stripAnsi(gradient('Smooth', ['#ff0000', '#00ff00', '#0000ff']))).toBe('Smooth');
     expect(stripAnsi((gradient as any)(['red', 'blue'])('curried'))).toBe('curried');
     expect(stripAnsi((rainbow as any)()('curried'))).toBe('curried');
-    expect(stripAnsi(gradient('hsv', ['red', 'blue'], { interpolation: 'bezier', hsvSpin: 'long' }) as string)).toBe('hsv');
+    expect(stripAnsi(gradient('hsv', ['red', 'blue'], { interpolation: 'bezier', hsvSpin: 'long' }))).toBe('hsv');
     expect(stripAnsi((gradient as any).linear('lin', { from: 'red', to: 'blue' }))).toBe('lin');
-    expect(gradient('one', ['red']) as string).toBe(`${ESC}38;2;255;0;0mone${ESC}39m`);
+    expect(gradient('one', ['red'])).toBe(`${ESC}38;2;255;0;0mone${ESC}39m`);
   });
 
   it('gradient picks codes for the current colour level', () => {
     process.env.FORCE_COLOR = '1';
     updateTerminalInfo();
     try {
-      expect(gradient('ab', ['red', 'blue']) as string).toMatch(new RegExp(`^${ESC.replace('[', '\\[')}(3|9)\\dma`));
+      expect(gradient('ab', ['red', 'blue'])).toMatch(new RegExp(`^${ESC.replace('[', '\\[')}(3|9)\\dma`));
     } finally {
       process.env.FORCE_COLOR = '3';
       updateTerminalInfo();
@@ -258,14 +259,14 @@ describe('README: conditional formatting, templates and themes', () => {
     expect(manager.getColor('primary')).toBe('#0074d9');
     expect(manager.getStyle('heading1')?.apply('H')).toBe(`${ESC}1m${ESC}38;2;0;116;217mH${ESC}39m${ESC}22m`);
     const fns = manager.applyTheme();
-    expect(fns.primary('x')).toBe(`${ESC}38;2;0;116;217mx${ESC}39m`);
-    expect(fns.code('x')).toContain('48;2;0;31;63');
+    expect(fns.primary!('x')).toBe(`${ESC}38;2;0;116;217mx${ESC}39m`);
+    expect(fns.code!('x')).toContain('48;2;0;31;63');
     manager.setTheme('dark');
     expect(manager.getTheme().name).toBe('dark');
     expect(() => manager.setTheme('missing')).toThrow();
     manager.registerTheme('mine', { colors: { primary: 'red' }, styles: {} });
     manager.setTheme('mine');
-    expect(manager.applyTheme().primary('x')).toBe(`${ESC}31mx${ESC}39m`);
+    expect(manager.applyTheme().primary!('x')).toBe(`${ESC}31mx${ESC}39m`);
     expect(() => (manager as any).registerTheme(42)).toThrow();
     const custom = themeCreate({ brand: '#007acc' });
     expect(custom.brand('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);
