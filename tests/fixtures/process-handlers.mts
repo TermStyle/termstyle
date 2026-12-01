@@ -1,13 +1,13 @@
-/* Child-process fixture for tests/unit/process-handlers.test.ts. */
+/* Child-process fixture for tests/unit/process-handlers.test.ts (run through tsx). */
+import { progressBar, spinner } from '../../src/index';
+
 const mode = process.argv[2];
 if (process.argv[3] === 'tty') {
   Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
 }
  
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded through tsx in a child process
-const { progressBar, spinner } = require('../../src/index');
 
-const bar = progressBar({ stream: { write: () => true, writable: true } });
+const bar = progressBar({ stream: { write: () => true, writable: true } as unknown as NodeJS.WriteStream });
 
 switch (mode) {
   case 'uncaught':

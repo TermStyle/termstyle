@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { join } from 'path';
 
-const fixture = join(__dirname, '../fixtures/process-handlers.cts');
+const fixture = join(__dirname, '../fixtures/process-handlers.mts');
 
 function run(mode: string, tty = false) {
   const env = { ...process.env };
