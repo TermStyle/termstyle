@@ -12,7 +12,7 @@ function run(mode: string, tty = false) {
   const env = { ...process.env };
   delete env.FORCE_COLOR;
   delete env.NO_COLOR;
-  return spawnSync(process.execPath, ['--require', 'tsx/cjs', fixture, mode, tty ? 'tty' : ''], {
+  return spawnSync(process.execPath, ['--import', 'tsx', fixture, mode, tty ? 'tty' : ''], {
     encoding: 'utf8',
     timeout: 10_000,
     env,
