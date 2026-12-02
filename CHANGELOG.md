@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- README progress bar example: the sample line showed an ETA of `0:00`, but right after
+  `progressBar.update(25)` no time has passed and `:etas` is blank (`25% `). The comment now
+  shows the ETA one second after the start (`0:03`) and says it stays blank until then.
+- `tests/readme/readme-examples.test.ts` runs every README example verbatim (colours forced to
+  level 3, stdout captured) and checks the output the README shows; a drift guard fails when a
+  README code block changes without the test.
+
 ## [1.4.0] - 2026-12-02
 
 ### Fixed

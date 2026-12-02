@@ -165,7 +165,8 @@ progressBar.update(25);  // 25%
 
 // Get the rendered line as a string instead
 console.log(progressBar.getRenderString());
-// ██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25% 0:00   (default format ':bar :percent :etas')
+// ██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25% 0:03   (default format ':bar :percent :etas';
+// 0:03 is the ETA one second after the start; it stays blank until time has passed)
 
 progressBar.complete();  // final render, newline, cursor shown again
 
