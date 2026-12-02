@@ -183,17 +183,19 @@ export class ProgressBar implements Disposable {
     const eta = Math.min(rawEta, 86400); // Cap at 24 hours
 
     let output = this.options.format
-      .replace(':bar', bar)
-      .replace(':percent', `${Math.floor(percent * 100)}%`)
-      .replace(':current', String(this.current))
-      .replace(':total', String(this.options.total))
-      .replace(':elapsed', this.formatTime(elapsed))
-      .replace(':etas', eta > 0 ? this.formatTime(eta) : '')
-      .replace(':eta', this.formatTime(eta));
+      .replace(':bar', () => bar)
+      .replace(':percent', () => `${Math.floor(percent * 100)}%`)
+      .replace(':current', () => String(this.current))
+      .replace(':total', () => String(this.options.total))
+      .replace(':elapsed', () => this.formatTime(elapsed))
+      .replace(':etas', () => eta > 0 ? this.formatTime(eta) : '')
+      .replace(':eta', () => this.formatTime(eta));
 
     if (tokens) {
       Object.entries(tokens).forEach(([key, value]) => {
-        output = output.replace(`:${key}`, value);
+        // A replacer function inserts the value literally: a string replacement
+        // would expand `$&`, `$$` and `` $` `` patterns in it.
+        output = output.replace(`:${key}`, () => value);
       });
     }
 
@@ -293,13 +295,13 @@ export class ProgressBar implements Disposable {
     const eta = Math.min(rawEta, 86400); // Cap at 24 hours
 
     return this.options.format
-      .replace(':bar', bar)
-      .replace(':percent', `${Math.floor(percent * 100)}%`)
-      .replace(':current', String(this.current))
-      .replace(':total', String(this.options.total))
-      .replace(':elapsed', this.formatTime(elapsed))
-      .replace(':etas', eta > 0 ? this.formatTime(eta) : '')
-      .replace(':eta', this.formatTime(eta));
+      .replace(':bar', () => bar)
+      .replace(':percent', () => `${Math.floor(percent * 100)}%`)
+      .replace(':current', () => String(this.current))
+      .replace(':total', () => String(this.options.total))
+      .replace(':elapsed', () => this.formatTime(elapsed))
+      .replace(':etas', () => eta > 0 ? this.formatTime(eta) : '')
+      .replace(':eta', () => this.formatTime(eta));
   }
   
   dispose(): void {

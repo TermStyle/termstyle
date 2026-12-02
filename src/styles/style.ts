@@ -6,6 +6,9 @@ import { ColorProcessor } from '../core/color-processor';
 
 export type ColorInput = string | number | [number, number, number];
 
+/** ANSI 256-colour palette index: an integer from 0 to 255. */
+const isAnsi256 = (code: number): boolean => Number.isInteger(code) && code >= 0 && code <= 255;
+
 /** Own keys only: `in` would also match Object.prototype members such as "constructor". */
 const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
 
@@ -130,6 +133,21 @@ export class Style {
         this.options
       );
     }
+  }
+
+  /**
+   * An invalid colour: like other invalid colour input, a ValidationError in
+   * development and an unchanged style otherwise.
+   */
+  private rejectColor(color: number): Style {
+    if (process.env.NODE_ENV === 'development') {
+      throw new ValidationError(
+        `ANSI 256 colour must be an integer from 0 to 255, got ${color}`,
+        ErrorCode.INVALID_COLOR_INPUT,
+        { input: color }
+      );
+    }
+    return this;
   }
 
   apply(text: string): string {
@@ -336,6 +354,7 @@ export class Style {
     
     // Handle ANSI 256 color codes
     if (typeof color === 'number') {
+      if (!isAnsi256(color)) return this.rejectColor(color);
       if (this.options.force || level >= 2) {
         return this.addStyle(ansi256(color), String(ansiCodes.defaultColor));
       } else if (level >= 1) {
@@ -409,6 +428,7 @@ export class Style {
     
     // Handle ANSI 256 color codes
     if (typeof color === 'number') {
+      if (!isAnsi256(color)) return this.rejectColor(color);
       if (this.options.force || level >= 2) {
         return this.addStyle(bgAnsi256(color), String(ansiCodes.bgDefaultColor));
       } else if (level >= 1) {

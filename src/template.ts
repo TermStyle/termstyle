@@ -172,7 +172,9 @@ export function parse(template: string, variables: Record<string, any> = {}): st
     // Escape special regex characters in key to prevent ReDoS attacks
     const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`{{${escapedKey}}}`, 'g');
-    result = result.replace(regex, String(value));
+    // A replacer function inserts the value literally (no `$&` / `$$` expansion).
+    const text = String(value);
+    result = result.replace(regex, () => text);
   });
 
   // Then parse style tags

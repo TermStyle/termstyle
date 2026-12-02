@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Progress bar token values, bar characters and `templateParse()` variables containing
+  `$&`, `$$`, `` $` `` or `$'` were mangled, because they were passed to
+  `String.prototype.replace` as replacement patterns: `{ file: 'cost $$5' }` printed
+  `cost $5`, and `$&` printed the placeholder itself. They are now inserted literally.
+- ANSI 256 colour numbers outside 0–255 (or not whole numbers) were written as invalid
+  escape sequences such as `ESC[38;5;256m`, or mapped to an arbitrary basic colour on
+  16-colour terminals. `color(n)` / `bgColor(n)` now treat them like other invalid
+  colours: the text is left unstyled (a `ValidationError` is thrown when
+  `NODE_ENV=development`).
+
+### Internal
+- The changelog's stale second "Unreleased" heading is now a separate "Roadmap" section,
+  and `src/core/errors.ts` is fully covered by tests.
+
 ## [1.3.0] - 2026-12-02
 
 ### Fixed
@@ -181,9 +196,10 @@ versions that were never published to npm; their contents are part of this relea
 - 100% method coverage confirmed with 708 passing tests
 - Performance benchmarks established
 
-## [Unreleased]
+## Roadmap
 
-### Planned Features
+Planned features, not yet scheduled for a release:
+
 - Additional animation types
 - More predefined themes
 - Enhanced gradient algorithms
