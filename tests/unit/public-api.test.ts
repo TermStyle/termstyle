@@ -109,7 +109,7 @@ describe('README: colours and styles', () => {
 
 describe('README: effects', () => {
   it('rainbow and gradient colour every visible character', () => {
-    const out = rainbow('Rainbow') as string;
+    const out = rainbow('Rainbow');
     expect(stripAnsi(out)).toBe('Rainbow');
     expect(out.match(/38;2;/g)).toHaveLength(7);
     const g = gradient('Gradient text', ['red', 'yellow', 'green']);
@@ -303,14 +303,14 @@ describe('README: conditional formatting, templates and themes', () => {
       `${ESC}1m${ESC}38;2;0;116;217mH${ESC}39m${ESC}22m`
     );
     const fns = manager.applyTheme();
-    expect(fns.primary!('x')).toBe(`${ESC}38;2;0;116;217mx${ESC}39m`);
-    expect(fns.code!('x')).toContain('48;2;0;31;63');
+    expect(fns.primary('x')).toBe(`${ESC}38;2;0;116;217mx${ESC}39m`);
+    expect(fns.code('x')).toContain('48;2;0;31;63');
     manager.setTheme('dark');
     expect(manager.getTheme().name).toBe('dark');
     expect(() => manager.setTheme('missing')).toThrow();
     manager.registerTheme('mine', { colors: { primary: 'red' }, styles: {} });
     manager.setTheme('mine');
-    expect(manager.applyTheme().primary!('x')).toBe(`${ESC}31mx${ESC}39m`);
+    expect(manager.applyTheme().primary('x')).toBe(`${ESC}31mx${ESC}39m`);
     expect(() => (manager as any).registerTheme(42)).toThrow();
     const custom = themeCreate({ brand: '#007acc' });
     expect(custom.brand('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);

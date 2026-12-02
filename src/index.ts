@@ -41,6 +41,9 @@ import {
   defaultTheme,
   type ThemeColors,
   type ThemeStyles,
+  type ThemeKey,
+  type ThemeFormatter,
+  type ThemedFormatters,
   create as themeCreate
 } from './themes/theme';
 import {
@@ -235,6 +238,9 @@ export type {
   Theme,
   ThemeColors,
   ThemeStyles,
+  ThemeKey,
+  ThemeFormatter,
+  ThemedFormatters,
   ConditionalOptions,
   StatusFormatter,
   TerminalInfo,

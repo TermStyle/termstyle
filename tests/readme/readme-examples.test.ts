@@ -203,7 +203,7 @@ describe('README examples (FORCE_COLOR=3)', () => {
     // one true colour per visible character; the hex gradient starts red and ends blue
     expect(hex.startsWith(`${E}38;2;255;0;0mS`)).toBe(true);
     expect(hex).toContain(`${E}38;2;0;255;0mg`); // the middle stop
-    expect(new Set(String(rainbow).match(/38;2;\d+;\d+;\d+/g)).size).toBeGreaterThan(5);
+    expect(new Set(rainbow.match(/38;2;\d+;\d+;\d+/g)).size).toBeGreaterThan(5);
   });
 
   it('Box Drawing', () => {
@@ -413,9 +413,7 @@ describe('README examples (FORCE_COLOR=3)', () => {
 
     // Apply theme colors
     const colors = customTheme.applyTheme();
-    // @ts-expect-error noUncheckedIndexedAccess: applyTheme() returns a Record // (test)
     console.log(colors.primary('Primary text'));
-    // @ts-expect-error noUncheckedIndexedAccess: applyTheme() returns a Record // (test)
     console.log(colors.success('Success message'));
     // README:end
     expect(Object.keys(termstyle.themes)).toEqual(['default', 'dark', 'ocean', 'forest']);

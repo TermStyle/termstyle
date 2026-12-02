@@ -35,6 +35,28 @@ export interface Theme {
   styles: ThemeStyles;
 }
 
+/** The named (non index-signature) keys of T. */
+type KnownKeys<T> = keyof {
+  [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K];
+};
+
+/** The colour and style names every built-in theme defines (`primary`, `heading1`, ...). */
+export type ThemeKey = KnownKeys<ThemeColors> | KnownKeys<ThemeStyles>;
+
+/** A formatter returned by `ThemeManager.applyTheme()`: styles the text it is given. */
+export type ThemeFormatter = (...args: any[]) => string;
+
+/**
+ * The formatters returned by `ThemeManager.applyTheme()`: one per colour and
+ * style of the current theme. The keys in `K` (by default the names the
+ * built-in themes define) are typed as present; any other key is indexed like
+ * a `Record<string, ThemeFormatter>`.
+ */
+export type ThemedFormatters<K extends string = ThemeKey> = { [P in K]: ThemeFormatter } & Record<
+  string,
+  ThemeFormatter
+>;
+
 type StyleFactory = (base: Style) => Style;
 
 /**
@@ -241,8 +263,15 @@ export class ThemeManager {
     return this.currentTheme.styles[styleName];
   }
 
-  applyTheme(): Record<string, (...args: any[]) => any> {
-    const themedFormatters: Record<string, (...args: any[]) => any> = {};
+  /**
+   * Returns a formatter per colour and style of the current theme, e.g.
+   * `applyTheme().primary('text')`. The built-in names (`primary`, `success`,
+   * `heading1`, ...) are typed as present; name a custom theme's keys with the
+   * type argument: `applyTheme<'brand' | 'accent'>()`. A name the current
+   * theme does not define has no formatter at runtime.
+   */
+  applyTheme<K extends string = ThemeKey>(): ThemedFormatters<K> {
+    const themedFormatters: Record<string, ThemeFormatter> = {};
 
     // Create themed color functions
     Object.entries(this.currentTheme.colors).forEach(([name, color]) => {
@@ -260,7 +289,7 @@ export class ThemeManager {
       }
     });
 
-    return themedFormatters;
+    return themedFormatters as ThemedFormatters<K>;
   }
 
   getCurrentTheme(): string {

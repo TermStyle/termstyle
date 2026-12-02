@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `rainbow()` was declared as returning `string | ((text) => string)` for every call, so
+  `termstyle.rainbow('text')` could not be used as a string without a cast. It now has
+  overloads that follow the runtime: `rainbow(text, options?)` returns `string`, `rainbow()`
+  returns `(text, options?) => string`, and any other first argument returns `string` (`''`).
+  The 1.x `(...args: any[])` signature is kept as the last overload for spread arguments.
+  (`gradient()` already had such overloads.) Code that narrowed the old union and called the
+  function branch after `rainbow(text)` now sees `never` there and should drop that branch.
+- `ThemeManager.applyTheme()` returned `Record<string, (...args: any[]) => any>`, so with
+  `noUncheckedIndexedAccess` the README example `colors.primary('text')` did not compile. It
+  is now generic over the theme's keys and returns `ThemedFormatters<K>`: the names the
+  built-in themes define (`primary`, `success`, `heading1`, ...) are typed as present, a custom
+  theme's names can be given as the type argument (`applyTheme<'brand'>()`), other keys are
+  still indexed like a `Record`, and every formatter returns `string`. The result is still
+  assignable to the old `Record` type. New exported types: `ThemeKey`, `ThemeFormatter`,
+  `ThemedFormatters`.
+
 ### Documentation
 - README progress bar example: the sample line showed an ETA of `0:00`, but right after
   `progressBar.update(25)` no time has passed and `:etas` is blank (`25% `). The comment now

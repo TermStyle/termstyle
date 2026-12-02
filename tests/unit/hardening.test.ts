@@ -253,7 +253,7 @@ describe('helpers respect colour detection instead of forcing colours', () => {
       expect(templateParse('{red}x{/red}')).toBe('x');
       expect(createTemplateTag()`{bold}x{/bold}`).toBe('x');
       expect(conditional(true).red('x')).toBe('x');
-      expect(new ThemeManager().applyTheme().primary!('x')).toBe('x');
+      expect(new ThemeManager().applyTheme().primary('x')).toBe('x');
       expect(termstyle.template`{red}x{/red}`).toBe('x');
     });
   });
@@ -273,7 +273,7 @@ describe('README examples', () => {
     manager.create('myTheme', { primary: '#007acc', success: '#4caf50' });
     expect(manager.getCurrentTheme()).toBe('myTheme');
     withEnv({ FORCE_COLOR: '3' }, false, () => {
-      expect(manager.applyTheme().primary!('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);
+      expect(manager.applyTheme().primary('x')).toBe(`${ESC}38;2;0;122;204mx${ESC}39m`);
     });
   });
 

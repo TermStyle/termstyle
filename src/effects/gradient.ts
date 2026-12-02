@@ -393,7 +393,18 @@ export default {
   rainbow
 };
 
-// Rainbow function with optional currying support
+/**
+ * Colours text with a rainbow gradient.
+ *
+ * - `rainbow(text, options?)` returns the coloured text;
+ * - `rainbow()` returns a function that colours the text it is given;
+ * - any other first argument (not a string) returns `''`.
+ */
+export function rainbow(): (text: string, options?: GradientOptions) => string;
+export function rainbow(text: string, options?: GradientOptions): string;
+export function rainbow(input: unknown, ...rest: unknown[]): string;
+/** The 1.x signature, kept for spread arguments (`rainbow(...args)`). */
+export function rainbow(...args: any[]): string | ((text: string) => string);
 export function rainbow(...args: any[]): string | ((text: string) => string) {
   const colors = [
     '#e81416', // Red
