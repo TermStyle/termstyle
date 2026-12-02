@@ -1,6 +1,6 @@
 {
   "name": "@oxog/termstyle",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "A powerful, feature-rich CLI text formatting library with zero dependencies. Supports colors, gradients, animations, progress bars, and more.",
   "type": "module",
   "main": "./dist/index.cjs",
