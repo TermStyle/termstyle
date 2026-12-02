@@ -1,4 +1,14 @@
-import { ansiCode, ansiCodes, rgb, bgRgb, ansi256, bgAnsi256, rgbToAnsi256, rgbToAnsi16, ansi256ToAnsi16 } from '../core/ansi';
+import {
+  ansiCode,
+  ansiCodes,
+  rgb,
+  bgRgb,
+  ansi256,
+  bgAnsi256,
+  rgbToAnsi256,
+  rgbToAnsi16,
+  ansi256ToAnsi16
+} from '../core/ansi';
 import { terminal } from '../utils/terminal';
 import { InputValidator } from '../core/validators';
 import { ValidationError, ErrorCode } from '../core/errors';
@@ -10,7 +20,8 @@ export type ColorInput = string | number | [number, number, number];
 const isAnsi256 = (code: number): boolean => Number.isInteger(code) && code >= 0 && code <= 255;
 
 /** Own keys only: `in` would also match Object.prototype members such as "constructor". */
-const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
+const hasOwn = (record: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(record, key);
 
 export interface StyleOptions {
   force?: boolean;
@@ -38,26 +49,28 @@ export class Style {
     if (typeof code !== 'string' || typeof resetCode !== 'string') {
       return this; // Invalid input, return unchanged
     }
-    
+
     // Check if this is a color code that should override previous colors
     const newCodes = [...this.codes];
     const newResetCodes = [...this.resetCodes];
-    
+
     try {
       // Safely parse the code number
       const codeNum = parseInt(code.split(';')[0]!, 10);
       if (isNaN(codeNum)) {
         // Invalid code, just add it without conflict resolution
-        return new Style(
-          [...newCodes, code],
-          [resetCode, ...newResetCodes],
-          this.options
-        );
+        return new Style([...newCodes, code], [resetCode, ...newResetCodes], this.options);
       }
-      
-      const isForegroundColor = (codeNum >= 30 && codeNum <= 37) || (codeNum >= 90 && codeNum <= 97) || code.startsWith('38;');
-      const isBackgroundColor = (codeNum >= 40 && codeNum <= 47) || (codeNum >= 100 && codeNum <= 107) || code.startsWith('48;');
-      
+
+      const isForegroundColor =
+        (codeNum >= 30 && codeNum <= 37) ||
+        (codeNum >= 90 && codeNum <= 97) ||
+        code.startsWith('38;');
+      const isBackgroundColor =
+        (codeNum >= 40 && codeNum <= 47) ||
+        (codeNum >= 100 && codeNum <= 107) ||
+        code.startsWith('48;');
+
       if (isForegroundColor) {
         // Remove previous foreground colors
         const indicesToRemove: number[] = [];
@@ -65,46 +78,16 @@ export class Style {
           const existingCode = newCodes[i]!;
           const existingCodeNum = parseInt(existingCode.split(';')[0]!, 10);
           if (!isNaN(existingCodeNum)) {
-            const isExistingFgColor = (existingCodeNum >= 30 && existingCodeNum <= 37) || 
-                                      (existingCodeNum >= 90 && existingCodeNum <= 97) || 
-                                      existingCode.startsWith('38;');
+            const isExistingFgColor =
+              (existingCodeNum >= 30 && existingCodeNum <= 37) ||
+              (existingCodeNum >= 90 && existingCodeNum <= 97) ||
+              existingCode.startsWith('38;');
             if (isExistingFgColor) {
               indicesToRemove.push(i);
             }
           }
         }
-        
-        // Remove in reverse order to maintain indices
-        for (let i = indicesToRemove.length - 1; i >= 0; i--) {
-          const index = indicesToRemove[i]!;
-          if (index >= 0 && index < newCodes.length) {
-            newCodes.splice(index, 1);
-            // FIX BUG-FUNC-004: Use actual code index, not loop variable
-            // The reset codes are in reverse order, so we need to find the matching reset code
-            const resetIndex = newResetCodes.length - 1 - index;
-            if (resetIndex >= 0 && resetIndex < newResetCodes.length) {
-              newResetCodes.splice(resetIndex, 1);
-            }
-          }
-        }
-      }
-      
-      if (isBackgroundColor) {
-        // Remove previous background colors
-        const indicesToRemove: number[] = [];
-        for (let i = newCodes.length - 1; i >= 0; i--) {
-          const existingCode = newCodes[i]!;
-          const existingCodeNum = parseInt(existingCode.split(';')[0]!, 10);
-          if (!isNaN(existingCodeNum)) {
-            const isExistingBgColor = (existingCodeNum >= 40 && existingCodeNum <= 47) || 
-                                      (existingCodeNum >= 100 && existingCodeNum <= 107) || 
-                                      existingCode.startsWith('48;');
-            if (isExistingBgColor) {
-              indicesToRemove.push(i);
-            }
-          }
-        }
-        
+
         // Remove in reverse order to maintain indices
         for (let i = indicesToRemove.length - 1; i >= 0; i--) {
           const index = indicesToRemove[i]!;
@@ -120,18 +103,42 @@ export class Style {
         }
       }
 
-      return new Style(
-        [...newCodes, code],
-        [resetCode, ...newResetCodes],
-        this.options
-      );
+      if (isBackgroundColor) {
+        // Remove previous background colors
+        const indicesToRemove: number[] = [];
+        for (let i = newCodes.length - 1; i >= 0; i--) {
+          const existingCode = newCodes[i]!;
+          const existingCodeNum = parseInt(existingCode.split(';')[0]!, 10);
+          if (!isNaN(existingCodeNum)) {
+            const isExistingBgColor =
+              (existingCodeNum >= 40 && existingCodeNum <= 47) ||
+              (existingCodeNum >= 100 && existingCodeNum <= 107) ||
+              existingCode.startsWith('48;');
+            if (isExistingBgColor) {
+              indicesToRemove.push(i);
+            }
+          }
+        }
+
+        // Remove in reverse order to maintain indices
+        for (let i = indicesToRemove.length - 1; i >= 0; i--) {
+          const index = indicesToRemove[i]!;
+          if (index >= 0 && index < newCodes.length) {
+            newCodes.splice(index, 1);
+            // FIX BUG-FUNC-004: Use actual code index, not loop variable
+            // The reset codes are in reverse order, so we need to find the matching reset code
+            const resetIndex = newResetCodes.length - 1 - index;
+            if (resetIndex >= 0 && resetIndex < newResetCodes.length) {
+              newResetCodes.splice(resetIndex, 1);
+            }
+          }
+        }
+      }
+
+      return new Style([...newCodes, code], [resetCode, ...newResetCodes], this.options);
     } catch {
       // If anything fails, safely add the style without conflict resolution
-      return new Style(
-        [...newCodes, code],
-        [resetCode, ...newResetCodes],
-        this.options
-      );
+      return new Style([...newCodes, code], [resetCode, ...newResetCodes], this.options);
     }
   }
 
@@ -156,9 +163,9 @@ export class Style {
     if (!validation.valid) {
       return '';
     }
-    
+
     const validatedText = validation.value!.text;
-    
+
     if (!this.shouldApplyStyle() || this.codes.length === 0) {
       return validatedText;
     }
@@ -295,21 +302,19 @@ export class Style {
 
   color(color: ColorInput): Style {
     const level = this.options.level ?? terminal().colorLevel;
-    
+
     // Validate color input
     const validation = InputValidator.validateColor(color);
     if (!validation.valid) {
       if (process.env.NODE_ENV === 'development') {
-        throw new ValidationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { input: color }
-        );
+        throw new ValidationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, {
+          input: color
+        });
       }
       // In production, return unchanged style
       return this;
     }
-    
+
     // Check if it's a basic named color first
     if (typeof color === 'string') {
       const basicColors: Record<string, number> = {
@@ -324,12 +329,12 @@ export class Style {
         gray: ansiCodes.brightBlack,
         grey: ansiCodes.brightBlack
       };
-      
+
       const colorLower = color.toLowerCase();
       if (hasOwn(basicColors, colorLower) && level >= 1) {
         return this.addStyle(String(basicColors[colorLower]), String(ansiCodes.defaultColor));
       }
-      
+
       // Check if it's a hex color without # prefix
       if (/^[0-9a-fA-F]{6}$/.test(color)) {
         // Add # prefix and process as hex
@@ -344,14 +349,14 @@ export class Style {
         }
         return this;
       }
-      
+
       // Check if it's a valid color name, hex with # or rgb()/hsl() string
       if (!ColorProcessor.isValidColorString(color)) {
         // Invalid color name - return unchanged
         return this;
       }
     }
-    
+
     // Handle ANSI 256 color codes
     if (typeof color === 'number') {
       if (!isAnsi256(color)) return this.rejectColor(color);
@@ -363,10 +368,10 @@ export class Style {
       }
       return this;
     }
-    
+
     // Use ColorProcessor for RGB colors
     const [r, g, b] = ColorProcessor.processColor(color);
-    
+
     if (this.options.force || level >= 3) {
       return this.addStyle(rgb(r, g, b), String(ansiCodes.defaultColor));
     } else if (level >= 2) {
@@ -382,21 +387,19 @@ export class Style {
 
   bgColor(color: ColorInput): Style {
     const level = this.options.level ?? terminal().colorLevel;
-    
+
     // Validate color input
     const validation = InputValidator.validateColor(color);
     if (!validation.valid) {
       if (process.env.NODE_ENV === 'development') {
-        throw new ValidationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { input: color }
-        );
+        throw new ValidationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, {
+          input: color
+        });
       }
       // In production, return unchanged style
       return this;
     }
-    
+
     // Check if it's a basic named color first
     if (typeof color === 'string') {
       const basicBgColors: Record<string, number> = {
@@ -411,7 +414,7 @@ export class Style {
         gray: ansiCodes.bgBrightBlack,
         grey: ansiCodes.bgBrightBlack
       };
-      
+
       const colorLower = color.toLowerCase();
       if (hasOwn(basicBgColors, colorLower) && level >= 1) {
         return this.addStyle(String(basicBgColors[colorLower]), String(ansiCodes.bgDefaultColor));
@@ -425,7 +428,7 @@ export class Style {
         return this;
       }
     }
-    
+
     // Handle ANSI 256 color codes
     if (typeof color === 'number') {
       if (!isAnsi256(color)) return this.rejectColor(color);
@@ -436,10 +439,10 @@ export class Style {
       }
       return this;
     }
-    
+
     // Use ColorProcessor for RGB colors
     const [r, g, b] = ColorProcessor.processColor(color);
-    
+
     if (this.options.force || level >= 3) {
       return this.addStyle(bgRgb(r, g, b), String(ansiCodes.bgDefaultColor));
     } else if (level >= 2) {
@@ -458,11 +461,7 @@ export class Style {
     const validation = InputValidator.validateColor([r, g, b]);
     if (!validation.valid) {
       if (process.env.NODE_ENV === 'development') {
-        throw new ValidationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { r, g, b }
-        );
+        throw new ValidationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, { r, g, b });
       }
       return this;
     }
@@ -474,11 +473,7 @@ export class Style {
     const validation = InputValidator.validateColor([r, g, b]);
     if (!validation.valid) {
       if (process.env.NODE_ENV === 'development') {
-        throw new ValidationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { r, g, b }
-        );
+        throw new ValidationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, { r, g, b });
       }
       return this;
     }

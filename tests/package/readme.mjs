@@ -12,5 +12,8 @@ assert.equal(typeof cjs.Style, 'function');
 assert.equal(stripAnsi(rainbow('Rainbow colored text')), 'Rainbow colored text');
 assert.equal(stripAnsi(gradient('Gradient text', ['red', 'yellow', 'green'])), 'Gradient text');
 assert.equal(detectColorLevel({ env: { FORCE_COLOR: 'true' }, isTTY: false }), 1);
-assert.equal(detectColorLevel({ env: { NO_COLOR: '' , TERM: 'xterm' }, isTTY: true, platform: 'linux' }), 1);
+assert.equal(
+  detectColorLevel({ env: { NO_COLOR: '', TERM: 'xterm' }, isTTY: true, platform: 'linux' }),
+  1
+);
 console.log('README examples (ESM) ok');

@@ -16,7 +16,10 @@ export class ConditionalFormatter {
 
   constructor(condition: boolean, options?: ConditionalOptions);
   constructor(options?: ConditionalOptions);
-  constructor(conditionOrOptions?: boolean | ConditionalOptions, optionsParam?: ConditionalOptions) {
+  constructor(
+    conditionOrOptions?: boolean | ConditionalOptions,
+    optionsParam?: ConditionalOptions
+  ) {
     let condition: boolean | undefined;
     let options: ConditionalOptions;
 
@@ -32,9 +35,14 @@ export class ConditionalFormatter {
       fallback: '',
       ...options
     };
-    
+
     // Handle explicit undefined defaultStyle
-    if (options && typeof options === 'object' && 'defaultStyle' in options && options.defaultStyle === undefined) {
+    if (
+      options &&
+      typeof options === 'object' &&
+      'defaultStyle' in options &&
+      options.defaultStyle === undefined
+    ) {
       this.options.defaultStyle = undefined;
     }
 
@@ -51,11 +59,11 @@ export class ConditionalFormatter {
     this.conditions.push([condition, style]);
     return this;
   }
-  
+
   elsif(condition: Condition, style: Style | string): this {
     return this.when(condition, style);
   }
-  
+
   else(style: Style | string): this {
     this.conditions.push([true, style]);
     return this;
@@ -76,7 +84,7 @@ export class ConditionalFormatter {
         // If condition function throws, treat as false
         isTrue = false;
       }
-      
+
       if (isTrue) {
         if (typeof style === 'string') {
           return style;
@@ -84,24 +92,27 @@ export class ConditionalFormatter {
         return style.apply(text);
       }
     }
-    
+
     if (this.options.defaultStyle) {
       return this.options.defaultStyle.apply(text);
     }
-    
+
     return this.options.fallback || text;
   }
 }
 
 export function conditional(): ConditionalFormatter;
 export function conditional(condition: any, options?: ConditionalOptions): any;
-// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- implementation signature as published in 1.x
-export function conditional(condition?: any, options?: ConditionalOptions): any & { when: (...args: any[]) => any } {
+export function conditional(
+  condition?: any,
+  options?: ConditionalOptions
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- implementation signature as published in 1.x
+): any & { when: (...args: any[]) => any } {
   // If no arguments provided, return a new ConditionalFormatter for chaining
   if (arguments.length === 0) {
     return new ConditionalFormatter(options);
   }
-  
+
   if (condition) {
     // Same chainable API as the main export: conditional(x).red.bold('text')
     return Formatter.create();
@@ -171,19 +182,19 @@ export class LogFormatter {
     }
 
     let output = '';
-    
+
     if (this.timestamp) {
       const time = new Date().toISOString();
       output += new Style().gray.apply(`[${time}] `);
     }
-    
+
     if (this.usePrefix && logLevel.prefix) {
       output += logLevel.prefix + ' ';
     }
-    
+
     output += logLevel.style.apply(`[${logLevel.name}]`) + ' ';
     output += message;
-    
+
     return output;
   }
 
@@ -212,7 +223,9 @@ export class LogFormatter {
   }
 }
 
-export function createLogFormatter(options?: ConstructorParameters<typeof LogFormatter>[0]): LogFormatter {
+export function createLogFormatter(
+  options?: ConstructorParameters<typeof LogFormatter>[0]
+): LogFormatter {
   return new LogFormatter(options);
 }
 
@@ -242,34 +255,45 @@ export function color(input: string, fallback?: string | Style): string {
   if (input && typeof input === 'string' && input.includes('\u001B[')) {
     return input;
   }
-  
+
   // Handle fallback - if it's a Style object, apply it to the input
   if (fallback && typeof fallback === 'object' && 'apply' in fallback) {
-    return (fallback).apply(input);
+    return fallback.apply(input);
   }
-  
+
   return (fallback as string) || input;
 }
 
 // Add when method to conditional function for chaining API
-conditional.when = function(condition: Condition | (() => Promise<boolean>), text: string, style?: Style | string): string | Promise<string> {
+conditional.when = function (
+  condition: Condition | (() => Promise<boolean>),
+  text: string,
+  style?: Style | string
+): string | Promise<string> {
   try {
     if (typeof condition === 'function') {
       const result = condition();
       // Handle async functions that return promises
-      if (result && typeof result === 'object' && 'then' in result && typeof result.then === 'function') {
-        return (result).then((isTrue: boolean) => {
-          if (isTrue && style) {
-            if (typeof style === 'string') {
-              return style;
+      if (
+        result &&
+        typeof result === 'object' &&
+        'then' in result &&
+        typeof result.then === 'function'
+      ) {
+        return result
+          .then((isTrue: boolean) => {
+            if (isTrue && style) {
+              if (typeof style === 'string') {
+                return style;
+              }
+              return style.apply(text);
             }
-            return style.apply(text);
-          }
-          return text;
-        }).catch(() => {
-          // If async condition rejects, return text unchanged
-          return text;
-        });
+            return text;
+          })
+          .catch(() => {
+            // If async condition rejects, return text unchanged
+            return text;
+          });
       }
       // Handle sync functions
       const isTrue = result as boolean;
@@ -281,7 +305,7 @@ conditional.when = function(condition: Condition | (() => Promise<boolean>), tex
       }
       return text;
     }
-    
+
     // Handle boolean conditions
     const isTrue = condition;
     if (isTrue && style) {

@@ -11,26 +11,26 @@ export enum ErrorCode {
   INVALID_TEXT_INPUT = 1004,
   INVALID_NUMBER_INPUT = 1005,
   INVALID_ARRAY_INPUT = 1006,
-  
+
   // Terminal errors (2000-2999)
   TERMINAL_NOT_SUPPORTED = 2001,
   TERMINAL_NO_COLOR = 2002,
   TERMINAL_DETECTION_FAILED = 2003,
-  
+
   // Resource errors (3000-3999)
   RESOURCE_ALREADY_DISPOSED = 3001,
   RESOURCE_CLEANUP_FAILED = 3002,
   RESOURCE_NOT_FOUND = 3003,
-  
+
   // Animation errors (4000-4999)
   ANIMATION_ALREADY_STARTED = 4001,
   ANIMATION_NOT_STARTED = 4002,
   ANIMATION_FRAME_ERROR = 4003,
-  
+
   // Configuration errors (5000-5999)
   CONFIG_INVALID_OPTION = 5001,
   CONFIG_MISSING_REQUIRED = 5002,
-  
+
   // System errors (9000-9999)
   INTERNAL_ERROR = 9001,
   OUT_OF_MEMORY = 9002,
@@ -80,15 +80,15 @@ export class TermStyleError extends Error {
    */
   getFullMessage(): string {
     let message = `[${this.code}] ${this.message}`;
-    
+
     if (this.details && Object.keys(this.details).length > 0) {
       message += `\nDetails: ${JSON.stringify(this.details, null, 2)}`;
     }
-    
+
     if (this.suggestions && this.suggestions.length > 0) {
       message += `\nSuggestions:\n${this.suggestions.map(s => `  - ${s}`).join('\n')}`;
     }
-    
+
     return message;
   }
 
@@ -132,7 +132,7 @@ export class ValidationError extends TermStyleError {
 export class TerminalError extends TermStyleError {
   constructor(message: string, code: ErrorCode = ErrorCode.TERMINAL_NOT_SUPPORTED) {
     const suggestions = [];
-    
+
     if (code === ErrorCode.TERMINAL_NO_COLOR) {
       suggestions.push(
         'Set FORCE_COLOR=1 environment variable to force color output',
@@ -177,7 +177,11 @@ export class ResourceError extends TermStyleError {
  * Animation error
  */
 export class AnimationError extends TermStyleError {
-  constructor(message: string, code: ErrorCode = ErrorCode.ANIMATION_FRAME_ERROR, details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    code: ErrorCode = ErrorCode.ANIMATION_FRAME_ERROR,
+    details?: Record<string, unknown>
+  ) {
     super({
       code,
       message,
@@ -195,7 +199,11 @@ export class AnimationError extends TermStyleError {
  * Configuration error
  */
 export class ConfigurationError extends TermStyleError {
-  constructor(message: string, code: ErrorCode = ErrorCode.CONFIG_INVALID_OPTION, details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    code: ErrorCode = ErrorCode.CONFIG_INVALID_OPTION,
+    details?: Record<string, unknown>
+  ) {
     super({
       code,
       message,
@@ -216,11 +224,7 @@ export class ErrorRecovery {
   /**
    * Attempt to recover from an error with a fallback
    */
-  static recover<T>(
-    operation: () => T,
-    fallback: T | (() => T),
-    logError: boolean = false
-  ): T {
+  static recover<T>(operation: () => T, fallback: T | (() => T), logError: boolean = false): T {
     try {
       return operation();
     } catch (error) {
@@ -240,20 +244,20 @@ export class ErrorRecovery {
     initialDelay: number = 100
   ): Promise<T> {
     let lastError: Error | undefined;
-    
+
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         return await operation();
       } catch (error) {
         lastError = error as Error;
-        
+
         if (attempt < maxAttempts - 1) {
           const delay = initialDelay * Math.pow(2, attempt);
           await new Promise(resolve => setTimeout(resolve, delay));
         }
       }
     }
-    
+
     throw new TermStyleError({
       code: ErrorCode.OPERATION_TIMEOUT,
       message: `Operation failed after ${maxAttempts} attempts`,
@@ -285,10 +289,7 @@ export class ErrorRecovery {
   /**
    * Create a safe version of a function that never throws
    */
-  static makeSafe<T extends (...args: never[]) => unknown>(
-    fn: T,
-    defaultValue: ReturnType<T>
-  ): T {
+  static makeSafe<T extends (...args: never[]) => unknown>(fn: T, defaultValue: ReturnType<T>): T {
     return ((...args: Parameters<T>) => {
       try {
         return fn(...args);
@@ -340,10 +341,7 @@ export class ErrorContext {
   /**
    * Run a function with temporary context
    */
-  static withContext<T>(
-    context: Record<string, unknown>,
-    fn: () => T
-  ): T {
+  static withContext<T>(context: Record<string, unknown>, fn: () => T): T {
     const keys = Object.keys(context);
     // Values these keys had before, so nested calls and context added with
     // add() are restored afterwards instead of being removed.

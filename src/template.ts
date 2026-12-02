@@ -31,7 +31,9 @@ function parseStyleTags(text: string, helpers: TemplateHelpers): string {
 
     result = result.replace(tagRegex, (fullMatch, tagName, content) => {
       // Own keys only: `{constructor}` must not resolve to Object.prototype members.
-      const helper = Object.prototype.hasOwnProperty.call(helpers, tagName) ? helpers[tagName] : undefined;
+      const helper = Object.prototype.hasOwnProperty.call(helpers, tagName)
+        ? helpers[tagName]
+        : undefined;
 
       if (helper instanceof Style) {
         changed = true;
@@ -89,7 +91,12 @@ function parseInlineStyles(text: string, formatter: FormatterProxy): string {
       }
 
       // If it's a Style object with apply method, use that
-      if (currentStyle && typeof currentStyle === 'object' && 'apply' in currentStyle && typeof currentStyle.apply === 'function') {
+      if (
+        currentStyle &&
+        typeof currentStyle === 'object' &&
+        'apply' in currentStyle &&
+        typeof currentStyle.apply === 'function'
+      ) {
         return currentStyle.apply(content);
       }
 
@@ -106,7 +113,10 @@ function parseInlineStyles(text: string, formatter: FormatterProxy): string {
   });
 }
 
-export function createTemplate(formatter: FormatterProxy, helpers: TemplateHelpers = {}): TemplateFunction {
+export function createTemplate(
+  formatter: FormatterProxy,
+  helpers: TemplateHelpers = {}
+): TemplateFunction {
   // Always include default helpers, but allow overrides
   const allHelpers = {
     ...createDefaultHelpers(),
@@ -115,15 +125,20 @@ export function createTemplate(formatter: FormatterProxy, helpers: TemplateHelpe
   return (strings: TemplateStringsArray, ...values: any[]): string => {
     let result = '';
     const mutableStrings = [...strings]; // Create mutable copy
-    
+
     // First, combine template strings and values
     mutableStrings.forEach((str, i) => {
       result += str;
       if (i < values.length) {
         const value = values[i];
-        
+
         // Handle Style objects with apply method differently
-        if (value && typeof value === 'object' && 'apply' in value && typeof value.apply === 'function') {
+        if (
+          value &&
+          typeof value === 'object' &&
+          'apply' in value &&
+          typeof value.apply === 'function'
+        ) {
           // Fix: Check bounds before accessing array element
           if (i + 1 < mutableStrings.length) {
             // Check if the next string starts with a backtick (template literal)
@@ -138,27 +153,29 @@ export function createTemplate(formatter: FormatterProxy, helpers: TemplateHelpe
             }
           }
         }
-        
+
         result += String(value);
       }
     });
-    
+
     // Then parse inline styles and tags
     result = parseInlineStyles(result, formatter);
     result = parseStyleTags(result, allHelpers);
-    
+
     return result;
   };
 }
 
-export function createTemplateTag(options: { formatter?: FormatterProxy; helpers?: TemplateHelpers } = {}): TemplateFunction {
+export function createTemplateTag(
+  options: { formatter?: FormatterProxy; helpers?: TemplateHelpers } = {}
+): TemplateFunction {
   // Colours follow terminal detection (NO_COLOR, FORCE_COLOR, TTY) like every other helper.
   const formatter = options.formatter || Formatter.create();
   const helpers = {
     ...createDefaultHelpers(),
     ...options.helpers
   };
-  
+
   return createTemplate(formatter, helpers);
 }
 
@@ -183,7 +200,7 @@ export function parse(template: string, variables: Record<string, any> = {}): st
 
 function createDefaultHelpers(): TemplateHelpers {
   const style = new Style();
-  
+
   return {
     bold: style.bold,
     dim: style.dim,
@@ -192,7 +209,7 @@ function createDefaultHelpers(): TemplateHelpers {
     inverse: style.inverse,
     hidden: style.hidden,
     strikethrough: style.strikethrough,
-    
+
     black: style.black,
     red: style.red,
     green: style.green,
@@ -202,7 +219,7 @@ function createDefaultHelpers(): TemplateHelpers {
     cyan: style.cyan,
     white: style.white,
     gray: style.gray,
-    
+
     bgBlack: style.bgBlack,
     bgRed: style.bgRed,
     bgGreen: style.bgGreen,
@@ -212,7 +229,7 @@ function createDefaultHelpers(): TemplateHelpers {
     bgCyan: style.bgCyan,
     bgWhite: style.bgWhite,
     bgGray: style.bgGray,
-    
+
     success: style.green.bold,
     error: style.red.bold,
     warning: style.yellow.bold,

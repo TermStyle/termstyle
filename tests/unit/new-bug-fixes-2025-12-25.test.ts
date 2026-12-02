@@ -22,8 +22,8 @@ describe('BUG-001: Box title overflow prevention', () => {
   it('should handle title exactly at content width', () => {
     expect(() => {
       box('Content', {
-        title: 'Title123456789012345678',  // 24 chars
-        width: 26  // 26 - 2 = 24 for content
+        title: 'Title123456789012345678', // 24 chars
+        width: 26 // 26 - 2 = 24 for content
       });
     }).not.toThrow();
   });
@@ -243,10 +243,10 @@ describe('BUG-005: Type safety improvements in Formatter', () => {
     const result1 = fmt.red('test');
     expect(result1).toContain('test');
 
-    const result2 = (fmt.red)('multiple', 'args', 'here');
+    const result2 = fmt.red('multiple', 'args', 'here');
     expect(typeof result2).toBe('string');
 
-    const result3 = (fmt.blue)`Template ${123}`;
+    const result3 = fmt.blue`Template ${123}`;
     expect(typeof result3).toBe('string');
   });
 });

@@ -23,14 +23,17 @@ import termstyle, {
   stringWidth,
   stripAnsi,
   detectColorLevel,
-  Style,
+  Style
 } from '../../src/index';
 import { updateTerminalInfo } from '../../src/utils/terminal';
 
 const ESC = '\u001B[';
 const sink = () => {
   const chunks: string[] = [];
-  return { chunks, stream: { write: (c: string) => (chunks.push(c), true), writable: true } as any };
+  return {
+    chunks,
+    stream: { write: (c: string) => (chunks.push(c), true), writable: true } as any
+  };
 };
 
 let savedForce: string | undefined;
@@ -56,7 +59,17 @@ describe('README: colours and styles', () => {
     expect(termstyle.color(196)('x')).toBe(`${ESC}38;5;196mx${ESC}39m`);
     expect(termstyle.bgColor(46)('x')).toBe(`${ESC}48;5;46mx${ESC}49m`);
     expect(termstyle.red.blue('x')).toBe(`${ESC}34mx${ESC}39m`);
-    for (const name of ['dim', 'italic', 'underline', 'inverse', 'hidden', 'strikethrough', 'gray', 'grey', 'bgGray'] as const) {
+    for (const name of [
+      'dim',
+      'italic',
+      'underline',
+      'inverse',
+      'hidden',
+      'strikethrough',
+      'gray',
+      'grey',
+      'bgGray'
+    ] as const) {
       expect(stripAnsi((termstyle as any)[name]('x'))).toBe('x');
       expect((termstyle as any)[name]('x')).not.toBe('x');
     }
@@ -104,7 +117,9 @@ describe('README: effects', () => {
     expect(stripAnsi(gradient('Smooth', ['#ff0000', '#00ff00', '#0000ff']))).toBe('Smooth');
     expect(stripAnsi((gradient as any)(['red', 'blue'])('curried'))).toBe('curried');
     expect(stripAnsi((rainbow as any)()('curried'))).toBe('curried');
-    expect(stripAnsi(gradient('hsv', ['red', 'blue'], { interpolation: 'bezier', hsvSpin: 'long' }))).toBe('hsv');
+    expect(
+      stripAnsi(gradient('hsv', ['red', 'blue'], { interpolation: 'bezier', hsvSpin: 'long' }))
+    ).toBe('hsv');
     expect(stripAnsi((gradient as any).linear('lin', { from: 'red', to: 'blue' }))).toBe('lin');
     expect(gradient('one', ['red'])).toBe(`${ESC}38;2;255;0;0mone${ESC}39m`);
   });
@@ -113,7 +128,9 @@ describe('README: effects', () => {
     process.env.FORCE_COLOR = '1';
     updateTerminalInfo();
     try {
-      expect(gradient('ab', ['red', 'blue'])).toMatch(new RegExp(`^${ESC.replace('[', '\\[')}(3|9)\\dma`));
+      expect(gradient('ab', ['red', 'blue'])).toMatch(
+        new RegExp(`^${ESC.replace('[', '\\[')}(3|9)\\dma`)
+      );
     } finally {
       process.env.FORCE_COLOR = '3';
       updateTerminalInfo();
@@ -122,7 +139,13 @@ describe('README: effects', () => {
 
   it('draws the README box', () => {
     expect(box('Hello World')).toBe(['┌───────────┐', '│Hello World│', '└───────────┘'].join('\n'));
-    const fancy = box('Important Message', { padding: 1, margin: 1, borderStyle: 'double', borderColor: 'blue', align: 'center' });
+    const fancy = box('Important Message', {
+      padding: 1,
+      margin: 1,
+      borderStyle: 'double',
+      borderColor: 'blue',
+      align: 'center'
+    });
     const lines = stripAnsi(fancy).split('\n');
     expect(lines[0]).toBe('');
     expect(lines[1]).toBe(' ╔═══════════════════╗');
@@ -132,7 +155,9 @@ describe('README: effects', () => {
 
   it('draws titles, alignments and backgrounds', () => {
     for (const titleAlignment of ['left', 'center', 'right'] as const) {
-      const out = stripAnsi(box('content here', { title: 'T', titleAlignment, borderStyle: 'round' }));
+      const out = stripAnsi(
+        box('content here', { title: 'T', titleAlignment, borderStyle: 'round' })
+      );
       const widths = out.split('\n').map(l => stringWidth(l));
       expect(new Set(widths).size).toBe(1);
     }
@@ -159,8 +184,14 @@ describe('README: effects', () => {
   it('formats progress tokens, head and colours', () => {
     const { stream, chunks } = sink();
     const p = progressBar({
-      total: 10, width: 10, head: '>', format: ':bar :current/:total :elapsed :eta :name',
-      barColor: 'green', completeColor: 'cyan', renderThrottle: 1, stream,
+      total: 10,
+      width: 10,
+      head: '>',
+      format: ':bar :current/:total :elapsed :eta :name',
+      barColor: 'green',
+      completeColor: 'cyan',
+      renderThrottle: 1,
+      stream
     });
     p.update(5, { name: 'job' });
     expect(stripAnsi(chunks.join(''))).toContain('████>░░░░░ 5/10');
@@ -205,9 +236,12 @@ describe('README: conditional formatting, templates and themes', () => {
       .elsif(true, new Style().green)
       .else('fallback');
     expect(chain.format('x')).toBe(`${ESC}32mx${ESC}39m`);
-    const failing = new ConditionalFormatter({ defaultStyle: undefined, fallback: 'fb' }).when(() => {
-      throw new Error('nope');
-    }, 'never');
+    const failing = new ConditionalFormatter({ defaultStyle: undefined, fallback: 'fb' }).when(
+      () => {
+        throw new Error('nope');
+      },
+      'never'
+    );
     expect(failing.formatText('x')).toBe('fb');
     expect((conditional as any).when(true, 'x', new Style().red)).toBe(`${ESC}31mx${ESC}39m`);
     expect((conditional as any).when(() => false, 'x', 'y')).toBe('x');
@@ -217,9 +251,15 @@ describe('README: conditional formatting, templates and themes', () => {
 
   it('async conditions resolve', async () => {
     await expect((conditional as any).when(async () => true, 'x', 'yes')).resolves.toBe('yes');
-    await expect((conditional as any).when(async () => {
-      throw new Error('x');
-    }, 'x', 'yes')).resolves.toBe('x');
+    await expect(
+      (conditional as any).when(
+        async () => {
+          throw new Error('x');
+        },
+        'x',
+        'yes'
+      )
+    ).resolves.toBe('x');
   });
 
   it('status and log formatters', () => {
@@ -231,7 +271,9 @@ describe('README: conditional formatting, templates and themes', () => {
     expect(stripAnsi(status.pending('p'))).toBe('◌ p');
     expect(stripAnsi(status.skipped('s'))).toBe('⊘ s');
     const logger = createLogFormatter({ timestamp: true, usePrefix: true, minLevel: 'debug' });
-    expect(stripAnsi(logger.info('Information message') as string)).toMatch(/^\[\d{4}-.*\] ℹ️ \[INFO\] Information message$/);
+    expect(stripAnsi(logger.info('Information message') as string)).toMatch(
+      /^\[\d{4}-.*\] ℹ️ \[INFO\] Information message$/
+    );
     expect(logger.debug('d')).toContain('[DEBUG]');
     expect(logger.warn('w')).toContain('[WARN]');
     expect(logger.error('e')).toContain('[ERROR]');
@@ -257,7 +299,9 @@ describe('README: conditional formatting, templates and themes', () => {
     const manager = new ThemeManager('ocean');
     expect(manager.getCurrentTheme()).toBe('ocean');
     expect(manager.getColor('primary')).toBe('#0074d9');
-    expect(manager.getStyle('heading1')?.apply('H')).toBe(`${ESC}1m${ESC}38;2;0;116;217mH${ESC}39m${ESC}22m`);
+    expect(manager.getStyle('heading1')?.apply('H')).toBe(
+      `${ESC}1m${ESC}38;2;0;116;217mH${ESC}39m${ESC}22m`
+    );
     const fns = manager.applyTheme();
     expect(fns.primary!('x')).toBe(`${ESC}38;2;0;116;217mx${ESC}39m`);
     expect(fns.code!('x')).toContain('48;2;0;31;63');
@@ -288,18 +332,56 @@ describe('utilities', () => {
   });
 
   it('detectColorLevel handles Windows builds and CI', () => {
-    expect(detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '10.0.19045' })).toBe(3);
-    expect(detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '10.0.10586' })).toBe(2);
-    expect(detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '6.1.7601' })).toBe(1);
-    expect(detectColorLevel({ env: { CI: 'true', GITHUB_ACTIONS: 'true' }, isTTY: true, platform: 'linux' })).toBe(3);
-    expect(detectColorLevel({ env: { CI: 'true', GITLAB_CI: '1' }, isTTY: true, platform: 'linux' })).toBe(1);
+    expect(
+      detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '10.0.19045' })
+    ).toBe(3);
+    expect(
+      detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '10.0.10586' })
+    ).toBe(2);
+    expect(
+      detectColorLevel({ env: {}, isTTY: true, platform: 'win32', osRelease: '6.1.7601' })
+    ).toBe(1);
+    expect(
+      detectColorLevel({
+        env: { CI: 'true', GITHUB_ACTIONS: 'true' },
+        isTTY: true,
+        platform: 'linux'
+      })
+    ).toBe(3);
+    expect(
+      detectColorLevel({ env: { CI: 'true', GITLAB_CI: '1' }, isTTY: true, platform: 'linux' })
+    ).toBe(1);
     expect(detectColorLevel({ env: { CI: 'true' }, isTTY: true, platform: 'linux' })).toBe(0);
-    expect(detectColorLevel({ env: { TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.4' }, isTTY: true, platform: 'darwin' })).toBe(3);
-    expect(detectColorLevel({ env: { TERM_PROGRAM: 'Apple_Terminal' }, isTTY: true, platform: 'darwin' })).toBe(2);
-    expect(detectColorLevel({ env: { TERM: 'xterm-kitty' }, isTTY: true, platform: 'linux' })).toBe(3);
-    expect(detectColorLevel({ env: { COLORTERM: 'yes', TERM: 'unknown' }, isTTY: true, platform: 'linux' })).toBe(1);
-    expect(detectColorLevel({ env: { NODE_DISABLE_COLORS: '1', TERM: 'xterm' }, isTTY: true, platform: 'linux' })).toBe(0);
-    expect(detectColorLevel({ env: { FORCE_COLOR: 'yes' }, isTTY: false, platform: 'linux' })).toBe(1);
+    expect(
+      detectColorLevel({
+        env: { TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.4' },
+        isTTY: true,
+        platform: 'darwin'
+      })
+    ).toBe(3);
+    expect(
+      detectColorLevel({ env: { TERM_PROGRAM: 'Apple_Terminal' }, isTTY: true, platform: 'darwin' })
+    ).toBe(2);
+    expect(detectColorLevel({ env: { TERM: 'xterm-kitty' }, isTTY: true, platform: 'linux' })).toBe(
+      3
+    );
+    expect(
+      detectColorLevel({
+        env: { COLORTERM: 'yes', TERM: 'unknown' },
+        isTTY: true,
+        platform: 'linux'
+      })
+    ).toBe(1);
+    expect(
+      detectColorLevel({
+        env: { NODE_DISABLE_COLORS: '1', TERM: 'xterm' },
+        isTTY: true,
+        platform: 'linux'
+      })
+    ).toBe(0);
+    expect(detectColorLevel({ env: { FORCE_COLOR: 'yes' }, isTTY: false, platform: 'linux' })).toBe(
+      1
+    );
   });
 
   it('getTerminalInfo reports sizes', () => {

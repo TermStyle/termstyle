@@ -28,11 +28,7 @@ describe('Integration: Color Processing', () => {
 
   test('should chain multiple color methods', () => {
     const style = new Style([], [], { force: true });
-    const result = style
-      .hex('#ff0000')
-      .bold
-      .underline
-      .apply('test');
+    const result = style.hex('#ff0000').bold.underline.apply('test');
 
     expect(result).toContain('test');
     expect(result.length).toBeGreaterThan('test'.length); // Has ANSI codes
@@ -66,18 +62,23 @@ describe('Integration: Gradient Effects', () => {
 });
 
 describe('Integration: Animation Components', () => {
-  test('should create and dispose animation without errors', () => new Promise<void>((done) => {
-    const animation = new Animation('Loading...', 'pulse', {
-      duration: 100,
-      iterations: 1,
-      onComplete: () => {
-        animation.dispose();
-        done();
-      }
-    });
+  test(
+    'should create and dispose animation without errors',
+    () =>
+      new Promise<void>(done => {
+        const animation = new Animation('Loading...', 'pulse', {
+          duration: 100,
+          iterations: 1,
+          onComplete: () => {
+            animation.dispose();
+            done();
+          }
+        });
 
-    animation.start();
-  }), 5000);
+        animation.start();
+      }),
+    5000
+  );
 
   test('should create spinner with all frames', () => {
     const spinner = new Spinner('Processing', 'dots');
@@ -138,7 +139,7 @@ describe('Integration: Progress Bars', () => {
 
     let renderCount = 0;
     const originalRender = progressBar['render'].bind(progressBar);
-    progressBar['render'] = function(tokens?: Record<string, string>, forceRender = false) {
+    progressBar['render'] = function (tokens?: Record<string, string>, forceRender = false) {
       renderCount++;
       return originalRender(tokens, forceRender);
     };

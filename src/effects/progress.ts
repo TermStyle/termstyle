@@ -31,7 +31,11 @@ export class ProgressBar implements Disposable {
   constructor(options: ProgressBarOptions = {}) {
     // Validate options
     if (options.total !== undefined) {
-      if (typeof options.total !== 'number' || !Number.isFinite(options.total) || options.total < 0) {
+      if (
+        typeof options.total !== 'number' ||
+        !Number.isFinite(options.total) ||
+        options.total < 0
+      ) {
         throw new ConfigurationError(
           'total must be a non-negative number',
           ErrorCode.CONFIG_INVALID_OPTION,
@@ -39,51 +43,50 @@ export class ProgressBar implements Disposable {
         );
       }
     }
-    
+
     if (options.width !== undefined) {
       const validation = InputValidator.validatePositiveNumber(options.width, 'width');
       if (!validation.valid) {
-        throw new ConfigurationError(
-          validation.error!,
-          ErrorCode.CONFIG_INVALID_OPTION,
-          { option: 'width', value: options.width }
-        );
+        throw new ConfigurationError(validation.error!, ErrorCode.CONFIG_INVALID_OPTION, {
+          option: 'width',
+          value: options.width
+        });
       }
     }
-    
+
     if (options.renderThrottle !== undefined) {
-      const validation = InputValidator.validatePositiveNumber(options.renderThrottle, 'renderThrottle');
+      const validation = InputValidator.validatePositiveNumber(
+        options.renderThrottle,
+        'renderThrottle'
+      );
       if (!validation.valid) {
-        throw new ConfigurationError(
-          validation.error!,
-          ErrorCode.CONFIG_INVALID_OPTION,
-          { option: 'renderThrottle', value: options.renderThrottle }
-        );
+        throw new ConfigurationError(validation.error!, ErrorCode.CONFIG_INVALID_OPTION, {
+          option: 'renderThrottle',
+          value: options.renderThrottle
+        });
       }
     }
-    
+
     if (options.barColor !== undefined) {
       const validation = InputValidator.validateColor(options.barColor);
       if (!validation.valid) {
-        throw new ConfigurationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { option: 'barColor', value: options.barColor }
-        );
+        throw new ConfigurationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, {
+          option: 'barColor',
+          value: options.barColor
+        });
       }
     }
-    
+
     if (options.completeColor !== undefined) {
       const validation = InputValidator.validateColor(options.completeColor);
       if (!validation.valid) {
-        throw new ConfigurationError(
-          validation.error!,
-          ErrorCode.INVALID_COLOR_INPUT,
-          { option: 'completeColor', value: options.completeColor }
-        );
+        throw new ConfigurationError(validation.error!, ErrorCode.INVALID_COLOR_INPUT, {
+          option: 'completeColor',
+          value: options.completeColor
+        });
       }
     }
-    
+
     this.options = {
       total: 100,
       width: 40,
@@ -98,26 +101,24 @@ export class ProgressBar implements Disposable {
       completeColor: '',
       ...options
     };
-    
+
     // Generate unique component ID for cursor management
     this.componentId = `progress-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    
+
     // Register with ResourceManager for automatic cleanup
     ResourceManager.register(this);
   }
 
   tick(delta = 1, tokens?: Record<string, string>): void {
     if (this.isDisposed) return;
-    
+
     // Validate delta
     if (typeof delta !== 'number' || !Number.isFinite(delta)) {
-      throw new ValidationError(
-        'Delta must be a finite number',
-        ErrorCode.INVALID_NUMBER_INPUT,
-        { delta }
-      );
+      throw new ValidationError('Delta must be a finite number', ErrorCode.INVALID_NUMBER_INPUT, {
+        delta
+      });
     }
-    
+
     const oldCurrent = this.current;
     this.current = Math.min(this.current + delta, this.options.total);
     this.render(tokens, oldCurrent !== this.current);
@@ -125,7 +126,7 @@ export class ProgressBar implements Disposable {
 
   update(current: number, tokens?: Record<string, string>): void {
     if (this.isDisposed) return;
-    
+
     // Validate current value
     if (typeof current !== 'number' || !Number.isFinite(current)) {
       throw new ValidationError(
@@ -134,16 +135,21 @@ export class ProgressBar implements Disposable {
         { current }
       );
     }
-    
+
     this.current = Math.max(0, Math.min(current, this.options.total));
     this.render(tokens);
   }
 
   private render(tokens?: Record<string, string>, forceRender = false): void {
     if (this.isDisposed) return;
-    
+
     const now = Date.now();
-    if (!forceRender && this.options.renderThrottle > 0 && now - this.lastRender < this.options.renderThrottle && this.current < this.options.total) {
+    if (
+      !forceRender &&
+      this.options.renderThrottle > 0 &&
+      now - this.lastRender < this.options.renderThrottle &&
+      this.current < this.options.total
+    ) {
       return;
     }
     this.lastRender = now;
@@ -151,7 +157,7 @@ export class ProgressBar implements Disposable {
     // Ensure percent is between 0 and 1
     const rawPercent = safeDivide(this.current, this.options.total);
     const percent = Math.max(0, Math.min(1, rawPercent));
-    
+
     const filledLength = Math.max(0, Math.floor(this.options.width * percent));
     const emptyLength = Math.max(0, this.options.width - filledLength);
 
@@ -171,15 +177,16 @@ export class ProgressBar implements Disposable {
 
     if (this.options.barColor) {
       const style = new Style();
-      filled = typeof this.options.barColor === 'string'
-        ? style.color(this.options.barColor).apply(filled)
-        : style.color(this.options.barColor).apply(filled);
+      filled =
+        typeof this.options.barColor === 'string'
+          ? style.color(this.options.barColor).apply(filled)
+          : style.color(this.options.barColor).apply(filled);
     }
 
     const bar = filled + empty;
     const elapsed = (now - this.startTime) / 1000;
     // Fix: Cap ETA at reasonable maximum (24 hours) and require meaningful progress (>0.1%)
-    const rawEta = percent > 0.001 ? (elapsed / percent - elapsed) : 0;
+    const rawEta = percent > 0.001 ? elapsed / percent - elapsed : 0;
     const eta = Math.min(rawEta, 86400); // Cap at 24 hours
 
     let output = this.options.format
@@ -188,7 +195,7 @@ export class ProgressBar implements Disposable {
       .replace(':current', () => String(this.current))
       .replace(':total', () => String(this.options.total))
       .replace(':elapsed', () => this.formatTime(elapsed))
-      .replace(':etas', () => eta > 0 ? this.formatTime(eta) : '')
+      .replace(':etas', () => (eta > 0 ? this.formatTime(eta) : ''))
       .replace(':eta', () => this.formatTime(eta));
 
     if (tokens) {
@@ -201,36 +208,40 @@ export class ProgressBar implements Disposable {
 
     if (this.options.completeColor && percent === 1) {
       const style = new Style();
-      output = typeof this.options.completeColor === 'string'
-        ? style.color(this.options.completeColor).apply(output)
-        : style.color(this.options.completeColor).apply(output);
+      output =
+        typeof this.options.completeColor === 'string'
+          ? style.color(this.options.completeColor).apply(output)
+          : style.color(this.options.completeColor).apply(output);
     }
 
-    safeExecute(() => {
-      // FIX BUG-ERR-006: Check stream state before writing
-      if (this.options.stream && this.options.stream.writable && !this.options.stream.destroyed) {
-        // Hide cursor on first render using cursor manager
-        cursorManager.hide(this.componentId);
+    safeExecute(
+      () => {
+        // FIX BUG-ERR-006: Check stream state before writing
+        if (this.options.stream && this.options.stream.writable && !this.options.stream.destroyed) {
+          // Hide cursor on first render using cursor manager
+          cursorManager.hide(this.componentId);
 
-        this.options.stream.write('\r' + eraseLine() + output);
-      }
-    }, undefined, () => {
-      // Fix: Protect dispose() call in error handler to prevent cascading failures
-      try {
-        this.dispose();
-      } catch (disposeError) {
-        // Silently ignore disposal errors in error handler to prevent infinite loops
-        if (typeof console !== 'undefined' && console.error) {
-          console.error('Error during progress bar disposal:', disposeError);
+          this.options.stream.write('\r' + eraseLine() + output);
+        }
+      },
+      undefined,
+      () => {
+        // Fix: Protect dispose() call in error handler to prevent cascading failures
+        try {
+          this.dispose();
+        } catch (disposeError) {
+          // Silently ignore disposal errors in error handler to prevent infinite loops
+          if (typeof console !== 'undefined' && console.error) {
+            console.error('Error during progress bar disposal:', disposeError);
+          }
         }
       }
-    });
+    );
   }
-
 
   private formatTime(seconds: number): string {
     if (!isFinite(seconds) || seconds < 0) return '0:00';
-    
+
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = Math.floor(seconds % 60);
@@ -291,7 +302,7 @@ export class ProgressBar implements Disposable {
     const bar = filled + empty;
     const elapsed = (Date.now() - this.startTime) / 1000;
     // FIX BUG-002 & BUG-003: Match render() method - use 0.001 threshold and cap ETA at 24 hours
-    const rawEta = percent > 0.001 ? (elapsed / percent - elapsed) : 0;
+    const rawEta = percent > 0.001 ? elapsed / percent - elapsed : 0;
     const eta = Math.min(rawEta, 86400); // Cap at 24 hours
 
     return this.options.format
@@ -300,17 +311,17 @@ export class ProgressBar implements Disposable {
       .replace(':current', () => String(this.current))
       .replace(':total', () => String(this.options.total))
       .replace(':elapsed', () => this.formatTime(elapsed))
-      .replace(':etas', () => eta > 0 ? this.formatTime(eta) : '')
+      .replace(':etas', () => (eta > 0 ? this.formatTime(eta) : ''))
       .replace(':eta', () => this.formatTime(eta));
   }
-  
+
   dispose(): void {
     if (this.isDisposed) return;
     this.isDisposed = true;
-    
+
     // Unregister from ResourceManager
     ResourceManager.unregister(this);
-    
+
     // Show cursor using cursor manager
     cursorManager.show(this.componentId);
   }
@@ -338,7 +349,7 @@ export class MultiProgress implements Disposable {
       stream: process.stdout,
       ...options
     };
-    
+
     // Register with ResourceManager for automatic cleanup
     ResourceManager.register(this);
   }
@@ -347,58 +358,62 @@ export class MultiProgress implements Disposable {
     if (this.isDisposed) {
       throw new Error('MultiProgress has been disposed');
     }
-    
+
     const bar = new ProgressBar({
       format,
       ...this.options,
       ...options,
       stream: this.options.stream
     });
-    
+
     this.bars.push(bar);
     return bar;
   }
 
   render(): void {
     if (this.isDisposed) return;
-    
-    safeExecute(() => {
-      // Move cursor up to overwrite previous bars
-      if (this.bars.length > 0) {
-        // Use relative cursor movement instead of absolute positioning
-        for (let i = 0; i < this.bars.length; i++) {
-          this.options.stream.write('\u001b[1A'); // Move up one line
-        }
-      }
 
-      // Render each bar
-      this.bars.forEach((bar, index) => {
-        this.options.stream.write('\r' + eraseLine() + bar.getRenderString());
-        if (index < this.bars.length - 1) {
-          this.options.stream.write('\n');
+    safeExecute(
+      () => {
+        // Move cursor up to overwrite previous bars
+        if (this.bars.length > 0) {
+          // Use relative cursor movement instead of absolute positioning
+          for (let i = 0; i < this.bars.length; i++) {
+            this.options.stream.write('\u001b[1A'); // Move up one line
+          }
         }
-      });
-    }, undefined, () => {
-      // Handle stream errors
-      this.dispose();
-    });
+
+        // Render each bar
+        this.bars.forEach((bar, index) => {
+          this.options.stream.write('\r' + eraseLine() + bar.getRenderString());
+          if (index < this.bars.length - 1) {
+            this.options.stream.write('\n');
+          }
+        });
+      },
+      undefined,
+      () => {
+        // Handle stream errors
+        this.dispose();
+      }
+    );
   }
 
   update(): void {
     this.render();
   }
-  
+
   dispose(): void {
     if (this.isDisposed) return;
     this.isDisposed = true;
-    
+
     // Unregister from ResourceManager
     ResourceManager.unregister(this);
-    
+
     // Dispose all bars safely
     const barsToDispose = [...this.bars];
     this.bars = [];
-    
+
     barsToDispose.forEach(bar => {
       try {
         bar.dispose();
@@ -435,9 +450,9 @@ export function bar(current: number, total: number, options?: ProgressBarOptions
   const width = barOptions.width || 40;
   const filledLength = Math.max(0, Math.min(width, Math.floor(width * percent)));
   const emptyLength = Math.max(0, width - filledLength);
-  
+
   const complete = barOptions.complete || '█';
   const incomplete = barOptions.incomplete || '░';
-  
+
   return complete.repeat(filledLength) + incomplete.repeat(emptyLength);
 }

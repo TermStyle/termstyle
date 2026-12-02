@@ -33,7 +33,7 @@ export class CursorManager {
    */
   hide(componentId: string): void {
     this.hiddenBy.add(componentId);
-    
+
     if (!this.isHidden) {
       safeExecute(() => {
         if (writeToTerminal(hideCursor())) {
@@ -48,7 +48,7 @@ export class CursorManager {
    */
   show(componentId: string): void {
     this.hiddenBy.delete(componentId);
-    
+
     // Only show cursor if no other components need it hidden
     if (this.hiddenBy.size === 0 && this.isHidden) {
       safeExecute(() => {

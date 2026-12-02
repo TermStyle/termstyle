@@ -9,16 +9,26 @@ assert.equal(termstyle.red('Error message'), `${E}31mError message${E}39m`);
 assert.equal(termstyle.red.bold('x'), `${E}31m${E}1mx${E}22m${E}39m`);
 assert.equal(termstyle.hex('#ff6b35')('x'), `${E}38;2;255;107;53mx${E}39m`);
 // Nested styles keep the outer colour after the inner one closes
-assert.equal(termstyle.red(`a ${termstyle.blue('b')} c`), `${E}31ma ${E}34mb${E}39m${E}31m c${E}39m`);
+assert.equal(
+  termstyle.red(`a ${termstyle.blue('b')} c`),
+  `${E}31ma ${E}34mb${E}39m${E}31m c${E}39m`
+);
 assert.equal(termstyle.strip(termstyle.red.bold('Styled text')), 'Styled text');
 assert.equal(termstyle.level, 3);
 assert.equal(termstyle.supportsColor, true);
 
-assert.equal(termstyle.box('Hello World'), ['┌───────────┐', '│Hello World│', '└───────────┘'].join('\n'));
+assert.equal(
+  termstyle.box('Hello World'),
+  ['┌───────────┐', '│Hello World│', '└───────────┘'].join('\n')
+);
 assert.equal(termstyle.box('ab\n日本'), ['┌────┐', '│ab  │', '│日本│', '└────┘'].join('\n'));
 assert.equal(termstyle.stringWidth('日本😀'), 6);
 
-const bar = termstyle.progressBar({ total: 100, width: 40, stream: { write: () => true, writable: true } });
+const bar = termstyle.progressBar({
+  total: 100,
+  width: 40,
+  stream: { write: () => true, writable: true }
+});
 bar.update(25);
 assert.match(bar.getRenderString(), /^█{10}░{30} 25%/);
 bar.dispose();

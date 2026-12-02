@@ -19,14 +19,14 @@ export function safeDivide(a: number, b: number, defaultValue = 0): number {
  */
 export function safeSubstring(str: string, start: number, end?: number): string {
   if (!str || typeof str !== 'string') return '';
-  
+
   const len = str.length;
   const safeStart = Math.max(0, Math.min(start, len));
-  
+
   if (end === undefined) {
     return str.substring(safeStart);
   }
-  
+
   const safeEnd = Math.max(safeStart, Math.min(end, len));
   return str.substring(safeStart, safeEnd);
 }
@@ -48,12 +48,12 @@ export function safeParseInt(value: unknown, defaultValue = 0): number {
   if (typeof value === 'number' && isFinite(value)) {
     return Math.floor(value);
   }
-  
+
   if (typeof value === 'string') {
     const parsed = parseInt(value, 10);
     return isFinite(parsed) ? parsed : defaultValue;
   }
-  
+
   return defaultValue;
 }
 
@@ -64,12 +64,12 @@ export function safeParseFloat(value: unknown, defaultValue = 0): number {
   if (typeof value === 'number' && isFinite(value)) {
     return value;
   }
-  
+
   if (typeof value === 'string') {
     const parsed = parseFloat(value);
     return isFinite(parsed) ? parsed : defaultValue;
   }
-  
+
   return defaultValue;
 }
 
@@ -165,12 +165,12 @@ export function debounce<T extends (...args: never[]) => unknown>(
   delay: number
 ): (...args: Parameters<T>) => void {
   let timeoutId: NodeJS.Timeout | undefined;
-  
+
   return (...args: Parameters<T>) => {
     if (timeoutId) {
       clearTimeout(timeoutId);
     }
-    
+
     timeoutId = setTimeout(() => {
       func(...args);
     }, delay);
@@ -185,7 +185,7 @@ export function throttle<T extends (...args: never[]) => unknown>(
   delay: number
 ): (...args: Parameters<T>) => void {
   let lastCall = 0;
-  
+
   return (...args: Parameters<T>) => {
     const now = Date.now();
     if (now - lastCall >= delay) {

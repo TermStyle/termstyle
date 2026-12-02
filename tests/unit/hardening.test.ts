@@ -17,15 +17,26 @@ import termstyle, {
   Spinner,
   spinner as startSpinner,
   progressBar,
-  getTerminalInfo,
+  getTerminalInfo
 } from '../../src/index';
 import { updateTerminalInfo } from '../../src/utils/terminal';
 import { cacheManager } from '../../src/core/cache-manager';
 
 const ESC = '\u001B[';
 const COLOR_ENV = [
-  'FORCE_COLOR', 'NO_COLOR', 'NODE_DISABLE_COLORS', 'TERM', 'COLORTERM', 'TERM_PROGRAM',
-  'CI', 'GITHUB_ACTIONS', 'CONTINUOUS_INTEGRATION', 'BUILD_NUMBER', 'RUN_ID', 'COLUMNS', 'LINES',
+  'FORCE_COLOR',
+  'NO_COLOR',
+  'NODE_DISABLE_COLORS',
+  'TERM',
+  'COLORTERM',
+  'TERM_PROGRAM',
+  'CI',
+  'GITHUB_ACTIONS',
+  'CONTINUOUS_INTEGRATION',
+  'BUILD_NUMBER',
+  'RUN_ID',
+  'COLUMNS',
+  'LINES'
 ];
 
 /** Runs `fn` with a clean colour environment and a chosen TTY state, then restores everything. */
@@ -39,7 +50,11 @@ function withEnv<T>(vars: Record<string, string | undefined>, isTTY: boolean, fn
     if (value !== undefined) process.env[key] = value;
   }
   const ttyDescriptor = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
-  Object.defineProperty(process.stdout, 'isTTY', { value: isTTY, configurable: true, writable: true });
+  Object.defineProperty(process.stdout, 'isTTY', {
+    value: isTTY,
+    configurable: true,
+    writable: true
+  });
   try {
     updateTerminalInfo();
     return fn();
@@ -66,7 +81,7 @@ describe('colour support detection follows Node conventions', () => {
     ['3', 3],
     ['5', 3],
     ['0', 0],
-    ['false', 0],
+    ['false', 0]
   ])('FORCE_COLOR=%j gives level %i even without a TTY', (value, expected) => {
     expect(level({ FORCE_COLOR: value })).toBe(expected);
   });
@@ -170,7 +185,7 @@ describe('stripAnsi', () => {
       `${ESC}${';'.repeat(200_000)}`,
       `${ESC}1;`.repeat(100_000),
       '\u001B]'.repeat(100_000),
-      `\u001B]8;;${'a'.repeat(200_000)}`,
+      `\u001B]8;;${'a'.repeat(200_000)}`
     ];
     for (const input of inputs) {
       const start = Date.now();
@@ -191,7 +206,9 @@ describe('box measures display width, not UTF-16 length', () => {
 
   it('never splits a surrogate pair when wrapping', () => {
     const out = box('😀😀😀', { width: 5 });
-    expect(out).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+    expect(out).not.toMatch(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+    );
     expect(out).toBe(['┌───┐', '│😀 │', '│😀 │', '│😀 │', '└───┘'].join('\n'));
   });
 });
@@ -221,7 +238,9 @@ describe('gradient', () => {
   });
 
   it('does not reuse output rendered for another colour level', () => {
-    const truecolor = withEnv({ FORCE_COLOR: '3' }, false, () => gradient('level', ['red', 'blue']));
+    const truecolor = withEnv({ FORCE_COLOR: '3' }, false, () =>
+      gradient('level', ['red', 'blue'])
+    );
     const ansi256 = withEnv({ FORCE_COLOR: '2' }, false, () => gradient('level', ['red', 'blue']));
     expect(truecolor).toContain('38;2;');
     expect(ansi256).toContain('38;5;');
@@ -259,7 +278,11 @@ describe('README examples', () => {
   });
 
   it('progress bars expose the rendered line as a string', () => {
-    const bar = progressBar({ total: 100, width: 40, stream: { write: () => true, writable: true } as any });
+    const bar = progressBar({
+      total: 100,
+      width: 40,
+      stream: { write: () => true, writable: true } as any
+    });
     bar.update(25);
     expect(bar.getRenderString()).toMatch(/^█{10}░{30} 25%/);
     bar.dispose();
@@ -272,7 +295,11 @@ describe('Spinner', () => {
     const writes: string[] = [];
     const original = process.stdout.write;
     const tty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
-    Object.defineProperty(process.stdout, 'isTTY', { value: isTTY, configurable: true, writable: true });
+    Object.defineProperty(process.stdout, 'isTTY', {
+      value: isTTY,
+      configurable: true,
+      writable: true
+    });
     (process.stdout as any).write = (chunk: string) => {
       writes.push(String(chunk));
       return true;
@@ -283,7 +310,7 @@ describe('Spinner', () => {
         process.stdout.write = original;
         if (tty) Object.defineProperty(process.stdout, 'isTTY', tty);
         else delete (process.stdout as { isTTY?: boolean }).isTTY;
-      },
+      }
     };
   };
 

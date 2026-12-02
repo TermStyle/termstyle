@@ -129,7 +129,7 @@ describe('BUG-NEW-001: hexToRgb NaN Validation and Input Sanitization', () => {
 
     test('should parse common color values correctly', () => {
       expect(hexToRgb('#800080')).toEqual([128, 0, 128]); // Purple
-      expect(hexToRgb('#ffa500')).toEqual([255, 165, 0]);  // Orange
+      expect(hexToRgb('#ffa500')).toEqual([255, 165, 0]); // Orange
       expect(hexToRgb('#808080')).toEqual([128, 128, 128]); // Gray
     });
   });
@@ -137,12 +137,28 @@ describe('BUG-NEW-001: hexToRgb NaN Validation and Input Sanitization', () => {
   describe('NaN Prevention - Comprehensive', () => {
     test('should never return NaN for any malformed input', () => {
       const testCases = [
-        '#gggggg', '#@@@###', '#xyz123', '###',
-        '#ff00zz', '#zzzzzz', 'invalid', 'rgb(255,0,0)',
-        '!@#$%^', '', '#', '##', '#####',
-        'notahex', '123456', 'abcdefg',
-        '#12345', '#1234567', '#12',
-        'hsl(0,0%,0%)', 'transparent', 'inherit'
+        '#gggggg',
+        '#@@@###',
+        '#xyz123',
+        '###',
+        '#ff00zz',
+        '#zzzzzz',
+        'invalid',
+        'rgb(255,0,0)',
+        '!@#$%^',
+        '',
+        '#',
+        '##',
+        '#####',
+        'notahex',
+        '123456',
+        'abcdefg',
+        '#12345',
+        '#1234567',
+        '#12',
+        'hsl(0,0%,0%)',
+        'transparent',
+        'inherit'
       ];
 
       testCases.forEach(testCase => {

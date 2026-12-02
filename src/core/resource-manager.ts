@@ -27,13 +27,13 @@ export class ResourceManager {
     // Atomic check-and-set to prevent race conditions
     const wasDisposing = this.isDisposing;
     this.isDisposing = true;
-    
+
     // If already disposing, wait and return
     if (wasDisposing) return;
-    
+
     const resources = Array.from(this.resources);
     this.resources.clear();
-    
+
     // Dispose resources with error isolation
     for (const resource of resources) {
       try {
@@ -45,7 +45,7 @@ export class ResourceManager {
         }
       }
     }
-    
+
     this.isDisposing = false;
   }
 
@@ -88,9 +88,7 @@ export class ResourceManager {
  * Helper decorator for auto-registering disposable classes
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a mixin constructor must take `...args: any[]`
-export function autoDispose<T extends new (...args: any[]) => Disposable>(
-  constructor: T
-) {
+export function autoDispose<T extends new (...args: any[]) => Disposable>(constructor: T) {
   return class extends constructor {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a mixin constructor must take `...args: any[]`
     constructor(...args: any[]) {

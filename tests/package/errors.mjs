@@ -9,20 +9,29 @@ import {
   Spinner,
   TermStyleError,
   TerminalError,
-  ValidationError,
+  ValidationError
 } from '@oxog/termstyle';
 
-for (const ErrorClass of [ValidationError, TerminalError, ResourceError, AnimationError, ConfigurationError]) {
+for (const ErrorClass of [
+  ValidationError,
+  TerminalError,
+  ResourceError,
+  AnimationError,
+  ConfigurationError
+]) {
   assert.equal(typeof ErrorClass, 'function');
   assert.ok(ErrorClass.prototype instanceof TermStyleError);
 }
 
-assert.throws(() => new Spinner('x', { interval: -1 }), (error) => {
-  assert.ok(error instanceof AnimationError);
-  assert.ok(error instanceof TermStyleError);
-  assert.equal(error.code, ErrorCode.INVALID_NUMBER_INPUT);
-  return true;
-});
+assert.throws(
+  () => new Spinner('x', { interval: -1 }),
+  error => {
+    assert.ok(error instanceof AnimationError);
+    assert.ok(error instanceof TermStyleError);
+    assert.equal(error.code, ErrorCode.INVALID_NUMBER_INPUT);
+    return true;
+  }
+);
 assert.throws(() => new ProgressBar({ renderThrottle: 0 }), ConfigurationError);
 
 console.log('error exports (ESM) ok');

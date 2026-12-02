@@ -25,7 +25,7 @@ describe('BUG-002: Deprecated substr() Method Fixes', () => {
         ['#000000', [0, 0, 0]],
         ['#ffffff', [255, 255, 255]],
         ['#123456', [18, 52, 86]],
-        ['#abcdef', [171, 205, 239]],
+        ['#abcdef', [171, 205, 239]]
       ];
 
       testCases.forEach(([hex, expected]) => {
@@ -85,7 +85,7 @@ describe('BUG-002: Deprecated substr() Method Fixes', () => {
         animation1['componentId'],
         animation2['componentId'],
         spinner1['componentId'],
-        progressBar1['componentId'],
+        progressBar1['componentId']
       ]);
 
       // All IDs should be unique

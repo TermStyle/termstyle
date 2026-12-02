@@ -15,7 +15,7 @@ function run(mode: string, tty = false) {
   return spawnSync(process.execPath, ['--import', 'tsx', fixture, mode, tty ? 'tty' : ''], {
     encoding: 'utf8',
     timeout: 10_000,
-    env,
+    env
   });
 }
 
@@ -39,7 +39,9 @@ describe('process-level behaviour', () => {
     expect(result.stdout).not.toContain('STILL RUNNING');
     expect(result.signal).toBe('SIGINT');
     expect(result.stdout).toContain('\u001B[?25l');
-    expect(result.stdout.lastIndexOf('\u001B[?25h')).toBeGreaterThan(result.stdout.lastIndexOf('\u001B[?25l'));
+    expect(result.stdout.lastIndexOf('\u001B[?25h')).toBeGreaterThan(
+      result.stdout.lastIndexOf('\u001B[?25l')
+    );
   });
 
   it('leaves SIGINT to the application when it installed its own handler', () => {

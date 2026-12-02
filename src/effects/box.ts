@@ -59,7 +59,12 @@ const boxStyles = {
   }
 } as const;
 
-function getPadding(padding: BoxOptions['padding']): { top: number; right: number; bottom: number; left: number } {
+function getPadding(padding: BoxOptions['padding']): {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+} {
   if (typeof padding === 'number') {
     return { top: padding, right: padding, bottom: padding, left: padding };
   }
@@ -131,9 +136,9 @@ function wrapText(text: string, width: number): string[] {
 function alignText(text: string, width: number, align: 'left' | 'center' | 'right'): string {
   const textLength = stringWidth(text);
   const totalPadding = width - textLength;
-  
+
   if (totalPadding <= 0) return text;
-  
+
   switch (align) {
     case 'center': {
       const leftPad = Math.floor(totalPadding / 2);
@@ -165,20 +170,18 @@ export function box(content: string, options: BoxOptions = {}): string {
   const style = boxStyles[borderStyle];
   const pad = getPadding(padding);
   const mar = getPadding(margin);
-  
+
   let lines = content.split('\n');
-  
+
   // FIX BUG-002: Validate that computed width is positive before wrapping
   if (width && wrap) {
     const availableWidth = Math.max(1, width - pad.left - pad.right - 2);
     lines = lines.flatMap(line => wrapText(line, availableWidth));
   }
-  
+
   // FIX BUG-001: Use reduce instead of spread operator to prevent stack overflow with large arrays
-  const maxLineLength = lines.reduce((max, line) =>
-    Math.max(max, stringWidth(line)), 0
-  );
-  
+  const maxLineLength = lines.reduce((max, line) => Math.max(max, stringWidth(line)), 0);
+
   // Calculate minimum width needed for the title (including spacing)
   let titleWidth = 0;
   if (title) {
@@ -190,34 +193,35 @@ export function box(content: string, options: BoxOptions = {}): string {
       titleWidth = titleLen + 4; // 4 for "─ title ─"
     }
   }
-  
+
   // Content width should accommodate both content and title
   const minContentWidth = Math.max(maxLineLength + pad.left + pad.right, titleWidth);
-  
+
   const contentWidth = width ? Math.max(width - 2, titleWidth) : minContentWidth;
-  
+
   const paddedLines = lines.map(line => {
     const aligned = alignText(line, contentWidth - pad.left - pad.right, align);
     return ' '.repeat(pad.left) + aligned + ' '.repeat(pad.right);
   });
-  
+
   for (let i = 0; i < pad.top; i++) {
     paddedLines.unshift(' '.repeat(contentWidth));
   }
-  
+
   for (let i = 0; i < pad.bottom; i++) {
     paddedLines.push(' '.repeat(contentWidth));
   }
-  
+
   let borderStyle_ = new Style();
   if (borderColor) {
-    borderStyle_ = typeof borderColor === 'string' 
-      ? borderStyle_.color(borderColor)
-      : borderStyle_.color(borderColor);
+    borderStyle_ =
+      typeof borderColor === 'string'
+        ? borderStyle_.color(borderColor)
+        : borderStyle_.color(borderColor);
   }
-  
+
   let topBorder = style.topLeft + style.horizontal.repeat(contentWidth) + style.topRight;
-  
+
   if (title) {
     const titleLength = stringWidth(title);
     const availableSpace = contentWidth - titleLength - 2; // -2 for the spaces around title
@@ -256,46 +260,49 @@ export function box(content: string, options: BoxOptions = {}): string {
 
     topBorder = style.topLeft + leftPadding + title + rightPadding + style.topRight;
   }
-  
+
   const bottomBorder = style.bottomLeft + style.horizontal.repeat(contentWidth) + style.bottomRight;
-  
+
   const boxLines: string[] = [];
-  
+
   boxLines.push(borderStyle_.apply(topBorder));
-  
+
   paddedLines.forEach(line => {
     let fullLine = borderStyle_.apply(style.vertical) + line + borderStyle_.apply(style.vertical);
-    
+
     if (backgroundColor) {
-      const bgStyle = typeof backgroundColor === 'string'
-        ? new Style().bgColor(backgroundColor)
-        : new Style().bgColor(backgroundColor);
+      const bgStyle =
+        typeof backgroundColor === 'string'
+          ? new Style().bgColor(backgroundColor)
+          : new Style().bgColor(backgroundColor);
       fullLine = bgStyle.apply(fullLine);
     }
-    
+
     boxLines.push(fullLine);
   });
-  
+
   boxLines.push(borderStyle_.apply(bottomBorder));
-  
+
   if (mar.top > 0) {
     for (let i = 0; i < mar.top; i++) {
       boxLines.unshift('');
     }
   }
-  
+
   if (mar.bottom > 0) {
     for (let i = 0; i < mar.bottom; i++) {
       boxLines.push('');
     }
   }
-  
-  return boxLines.map(line => {
-    if (mar.left > 0 && line !== '') {
-      return ' '.repeat(mar.left) + line;
-    }
-    return line;
-  }).join('\n');
+
+  return boxLines
+    .map(line => {
+      if (mar.left > 0 && line !== '') {
+        return ' '.repeat(mar.left) + line;
+      }
+      return line;
+    })
+    .join('\n');
 }
 
 // Add create alias for backward compatibility

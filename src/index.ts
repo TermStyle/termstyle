@@ -1,11 +1,17 @@
 import { Formatter, type FormatterAPI } from './formatter';
 import { Style, type StyleOptions } from './styles/style';
-import { terminal, getTerminalInfo, detectColorLevel, type TerminalInfo, type ColorDetectionInput } from './utils/terminal';
+import {
+  terminal,
+  getTerminalInfo,
+  detectColorLevel,
+  type TerminalInfo,
+  type ColorDetectionInput
+} from './utils/terminal';
 import { gradientEnhanced as gradient, rainbow, type GradientOptions } from './effects/gradient';
-import { 
-  animate, 
-  Animation, 
-  type AnimationType, 
+import {
+  animate,
+  Animation,
+  type AnimationType,
   type AnimationOptions,
   spinner,
   Spinner,
@@ -13,20 +19,25 @@ import {
   spinners
 } from './effects/animation';
 import { box, type BoxOptions, type BoxStyle } from './effects/box';
-import { 
-  progressBar, 
-  ProgressBar, 
+import {
+  progressBar,
+  ProgressBar,
   type ProgressBarOptions,
   multiProgress,
   MultiProgress,
   type MultiProgressOptions,
   bar
 } from './effects/progress';
-import { createTemplateTag, type TemplateFunction, type TemplateHelpers, parse as templateParse } from './template';
-import { 
-  type Theme, 
-  ThemeManager, 
-  themes, 
+import {
+  createTemplateTag,
+  type TemplateFunction,
+  type TemplateHelpers,
+  parse as templateParse
+} from './template';
+import {
+  type Theme,
+  ThemeManager,
+  themes,
   defaultTheme,
   type ThemeColors,
   type ThemeStyles,
@@ -51,31 +62,31 @@ const formatter = Formatter.create() as FormatterAPI;
 export type TermStyle = FormatterAPI & {
   Style: typeof Style;
   Formatter: typeof Formatter;
-  
+
   gradient: typeof gradient;
   rainbow: typeof rainbow;
-  
+
   animate: typeof animate;
   Animation: typeof Animation;
   spinner: typeof spinner;
   Spinner: typeof Spinner;
   spinners: typeof spinners;
-  
+
   box: typeof box;
-  
+
   progressBar: typeof progressBar;
   ProgressBar: typeof ProgressBar;
   multiProgress: typeof multiProgress;
   MultiProgress: typeof MultiProgress;
   bar: typeof bar;
-  
+
   template: TemplateFunction;
   createTemplate: typeof createTemplateTag;
   templateParse: typeof templateParse;
-  
+
   ThemeManager: typeof ThemeManager;
   themes: typeof themes;
-  
+
   conditional: typeof conditional;
   ConditionalFormatter: typeof ConditionalFormatter;
   createLogFormatter: typeof createLogFormatter;
@@ -83,16 +94,16 @@ export type TermStyle = FormatterAPI & {
   createStatusFormatter: typeof createStatusFormatter;
   logLevels: typeof logLevels;
   conditionalColor: typeof conditionalColor;
-  
+
   terminal: typeof terminal;
   getTerminalInfo: typeof getTerminalInfo;
-  
+
   strip: typeof stripAnsi;
   stripAnsi: typeof stripAnsi;
   stringWidth: typeof stringWidth;
-  
+
   create: typeof Formatter.create;
-  
+
   supportsColor: boolean;
   level: 0 | 1 | 2 | 3;
 };
@@ -100,31 +111,31 @@ export type TermStyle = FormatterAPI & {
 const termstyle = Object.assign(formatter, {
   Style,
   Formatter,
-  
+
   gradient,
   rainbow,
-  
+
   animate,
   Animation,
   spinner,
   Spinner,
   spinners,
-  
+
   box,
-  
+
   progressBar,
   ProgressBar,
   multiProgress,
   MultiProgress,
   bar,
-  
+
   template: createTemplateTag(),
   createTemplate: createTemplateTag,
   templateParse,
-  
+
   ThemeManager,
   themes,
-  
+
   conditional,
   ConditionalFormatter,
   createLogFormatter,
@@ -132,14 +143,14 @@ const termstyle = Object.assign(formatter, {
   createStatusFormatter,
   logLevels,
   conditionalColor,
-  
+
   terminal,
   getTerminalInfo,
-  
+
   strip: stripAnsi,
   stripAnsi,
   stringWidth,
-  
+
   // eslint-disable-next-line @typescript-eslint/unbound-method -- static create() does not use `this`
   create: Formatter.create
 }) as unknown as TermStyle;

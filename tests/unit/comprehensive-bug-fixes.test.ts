@@ -20,7 +20,7 @@ describe('BUG-010 & BUG-011: Division by Zero in Animation', () => {
   test('should handle animation with duration less than interval', () => {
     // Duration < interval would cause totalFrames = 0
     const anim = new Animation('test', 'blink', {
-      duration: 50,  // Less than default interval of 100
+      duration: 50, // Less than default interval of 100
       interval: 100
     });
 
@@ -40,7 +40,7 @@ describe('BUG-010 & BUG-011: Division by Zero in Animation', () => {
 
   test('should handle very small valid duration', () => {
     const anim = new Animation('test', 'fade', {
-      duration: 1,  // Very small but valid
+      duration: 1, // Very small but valid
       interval: 100
     });
 
@@ -74,10 +74,7 @@ describe('BUG-016: Error Handler Error Logging', () => {
     );
 
     expect(result).toBe('fallback');
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'Error in error handler:',
-      expect.any(Error)
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Error in error handler:', expect.any(Error));
 
     consoleSpy.mockRestore();
   });
@@ -97,10 +94,7 @@ describe('BUG-016: Error Handler Error Logging', () => {
     );
 
     expect(result).toBe('fallback');
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'Error in async error handler:',
-      expect.any(Error)
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Error in async error handler:', expect.any(Error));
 
     consoleSpy.mockRestore();
   });
@@ -116,5 +110,4 @@ describe('Regression Tests - Ensure No Breaks', () => {
     expect(() => anim.start()).not.toThrow();
     anim.dispose();
   });
-
 });

@@ -11,12 +11,36 @@ export type ValidatedColor = {
   original: ColorInput;
 };
 
-export type AnimationType = 'dots' | 'line' | 'star' | 'flip' | 'grow' | 'balloon' | 
-                            'noise' | 'bounce' | 'boxing' | 'arc' | 'circle' | 
-                            'square' | 'triangle' | 'arrow' | 'bouncingBar' | 
-                            'toggle' | 'smiley' | 'monkey' | 'hearts' | 'clock' | 
-                            'earth' | 'moon' | 'weather' | 'christmas' | 'grenade' | 
-                            'point' | 'layer' | 'betaWave' | 'aesthetic';
+export type AnimationType =
+  | 'dots'
+  | 'line'
+  | 'star'
+  | 'flip'
+  | 'grow'
+  | 'balloon'
+  | 'noise'
+  | 'bounce'
+  | 'boxing'
+  | 'arc'
+  | 'circle'
+  | 'square'
+  | 'triangle'
+  | 'arrow'
+  | 'bouncingBar'
+  | 'toggle'
+  | 'smiley'
+  | 'monkey'
+  | 'hearts'
+  | 'clock'
+  | 'earth'
+  | 'moon'
+  | 'weather'
+  | 'christmas'
+  | 'grenade'
+  | 'point'
+  | 'layer'
+  | 'betaWave'
+  | 'aesthetic';
 
 export type ValidatedPercent = {
   value: number;
@@ -146,7 +170,7 @@ export class InputValidator {
     // String validation
     if (typeof input === 'string') {
       const trimmed = input.trim();
-      
+
       if (trimmed.length === 0) {
         return {
           valid: false,
@@ -172,7 +196,7 @@ export class InputValidator {
         const r = parseInt(rgbMatch[1]!, 10);
         const g = parseInt(rgbMatch[2]!, 10);
         const b = parseInt(rgbMatch[3]!, 10);
-        
+
         return this.validateColor([r, g, b]);
       }
 
@@ -208,7 +232,10 @@ export class InputValidator {
   /**
    * Validate percentage value
    */
-  static validatePercent(value: number, allowNegative: boolean = false): ValidationResult<ValidatedPercent> {
+  static validatePercent(
+    value: number,
+    allowNegative: boolean = false
+  ): ValidationResult<ValidatedPercent> {
     if (typeof value !== 'number') {
       return {
         valid: false,
@@ -243,10 +270,35 @@ export class InputValidator {
    */
   static validateAnimationType(type: string): ValidationResult<AnimationType> {
     const validTypes: AnimationType[] = [
-      'dots', 'line', 'star', 'flip', 'grow', 'balloon', 'noise', 'bounce',
-      'boxing', 'arc', 'circle', 'square', 'triangle', 'arrow', 'bouncingBar',
-      'toggle', 'smiley', 'monkey', 'hearts', 'clock', 'earth', 'moon',
-      'weather', 'christmas', 'grenade', 'point', 'layer', 'betaWave', 'aesthetic'
+      'dots',
+      'line',
+      'star',
+      'flip',
+      'grow',
+      'balloon',
+      'noise',
+      'bounce',
+      'boxing',
+      'arc',
+      'circle',
+      'square',
+      'triangle',
+      'arrow',
+      'bouncingBar',
+      'toggle',
+      'smiley',
+      'monkey',
+      'hearts',
+      'clock',
+      'earth',
+      'moon',
+      'weather',
+      'christmas',
+      'grenade',
+      'point',
+      'layer',
+      'betaWave',
+      'aesthetic'
     ];
 
     if (typeof type !== 'string') {
@@ -339,7 +391,7 @@ export class InputValidator {
 
     // Filter out null/undefined values
     const validColors = colors.filter(c => c != null);
-    
+
     if (validColors.length === 0) {
       return {
         valid: false,
@@ -350,7 +402,7 @@ export class InputValidator {
     const results: ValidatedColor[] = [];
     const errors: string[] = [];
     const warnings: string[] = [];
-    
+
     // Track skipped null/undefined values
     const skippedCount = colors.length - validColors.length;
     if (skippedCount > 0) {
@@ -359,7 +411,7 @@ export class InputValidator {
 
     for (let i = 0; i < validColors.length; i++) {
       const result = this.validateColor(validColors[i] as ColorInput);
-      
+
       if (!result.valid) {
         errors.push(`Color at index ${i}: ${result.error}`);
       } else {
@@ -415,7 +467,12 @@ export class InputValidator {
   /**
    * Validate integer
    */
-  static validateInteger(value: number, name: string, min?: number, max?: number): ValidationResult<number> {
+  static validateInteger(
+    value: number,
+    name: string,
+    min?: number,
+    max?: number
+  ): ValidationResult<number> {
     // Fix: Check type and finiteness first, without using validatePositiveNumber
     // This allows 0 when min=0 is specified
     if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -468,11 +525,11 @@ export class InputValidator {
    */
   static sanitizeText(text: string, preserveAnsi: boolean = true): string {
     let sanitized = text.replace(this.CONTROL_CHAR_PATTERN, '');
-    
+
     if (!preserveAnsi) {
       sanitized = this.stripAnsiCodes(sanitized);
     }
-    
+
     return sanitized;
   }
 }

@@ -33,55 +33,54 @@ export class Animation implements Disposable {
     // Validate text input
     const textValidation = InputValidator.validateText(text);
     if (!textValidation.valid) {
-      throw new AnimationError(
-        textValidation.error!,
-        ErrorCode.INVALID_TEXT_INPUT,
-        { text }
-      );
+      throw new AnimationError(textValidation.error!, ErrorCode.INVALID_TEXT_INPUT, { text });
     }
     this.text = textValidation.value!.text;
-    
+
     // Validate animation options
     if (options.duration !== undefined) {
-      const durationValidation = InputValidator.validatePositiveNumber(options.duration, 'duration');
+      const durationValidation = InputValidator.validatePositiveNumber(
+        options.duration,
+        'duration'
+      );
       if (!durationValidation.valid) {
-        throw new AnimationError(
-          durationValidation.error!,
-          ErrorCode.INVALID_NUMBER_INPUT,
-          { duration: options.duration }
-        );
+        throw new AnimationError(durationValidation.error!, ErrorCode.INVALID_NUMBER_INPUT, {
+          duration: options.duration
+        });
       }
     }
-    
+
     if (options.interval !== undefined) {
-      const intervalValidation = InputValidator.validatePositiveNumber(options.interval, 'interval');
+      const intervalValidation = InputValidator.validatePositiveNumber(
+        options.interval,
+        'interval'
+      );
       if (!intervalValidation.valid) {
-        throw new AnimationError(
-          intervalValidation.error!,
-          ErrorCode.INVALID_NUMBER_INPUT,
-          { interval: options.interval }
-        );
+        throw new AnimationError(intervalValidation.error!, ErrorCode.INVALID_NUMBER_INPUT, {
+          interval: options.interval
+        });
       }
     }
-    
+
     if (options.iterations !== undefined && options.iterations !== Infinity) {
-      const iterationsValidation = InputValidator.validatePositiveNumber(options.iterations, 'iterations');
+      const iterationsValidation = InputValidator.validatePositiveNumber(
+        options.iterations,
+        'iterations'
+      );
       if (!iterationsValidation.valid) {
-        throw new AnimationError(
-          iterationsValidation.error!,
-          ErrorCode.INVALID_NUMBER_INPUT,
-          { iterations: options.iterations }
-        );
+        throw new AnimationError(iterationsValidation.error!, ErrorCode.INVALID_NUMBER_INPUT, {
+          iterations: options.iterations
+        });
       }
     }
-    
+
     this.options = {
       duration: 1000,
       interval: 100,
       iterations: Infinity,
       ...options
     };
-    
+
     // Generate unique component ID for cursor management
     this.componentId = `animation-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
   }
@@ -92,23 +91,26 @@ export class Animation implements Disposable {
     // Tracked for cleanup at exit only while running, so finished animations
     // are not kept alive by the ResourceManager.
     ResourceManager.register(this);
-    
+
     // Atomic disposal: Clear any existing interval BEFORE creating new one
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
     }
-    
+
     this.running = true;
-    
+
     // Hide cursor using cursor manager
     cursorManager.hide(this.componentId);
-    
+
     // Fix: Start frame at 0 instead of 1 to properly show progress 0.0 to 1.0
     let frame = this.pausedFrame || 0;
     let iteration = this.pausedIteration || 0;
     // Ensure totalFrames is at least 1 to prevent division by zero
-    const totalFrames = Math.max(1, Math.floor((this.options.duration || 1000) / (this.options.interval || 100)));
+    const totalFrames = Math.max(
+      1,
+      Math.floor((this.options.duration || 1000) / (this.options.interval || 100))
+    );
 
     this.intervalId = setInterval(() => {
       // Double-check disposal state to prevent zombie timers
@@ -119,12 +121,12 @@ export class Animation implements Disposable {
 
       // FIX BUG-008: Handle single-frame animations properly to avoid division by zero
       const progress = totalFrames === 1 ? 1.0 : Math.min(1.0, frame / (totalFrames - 1));
-      
+
       const success = safeExecute(() => {
         if (typeof process !== 'undefined' && process.stdout) {
           // Use carriage return to go to beginning of current line instead of absolute positioning
           process.stdout.write('\r' + eraseLine());
-          
+
           switch (this.type) {
             case 'blink':
               this.renderBlink(progress);
@@ -146,20 +148,24 @@ export class Animation implements Disposable {
         }
         return false;
       }, false);
-      
+
       if (!success) {
         this.stop();
         return;
       }
-      
+
       frame++;
 
       // Fix: Reset frame when it reaches totalFrames (not totalFrames + 1)
       if (frame >= totalFrames) {
         iteration++;
         frame = 0;
-        
-        if (this.options.iterations !== Infinity && this.options.iterations !== undefined && iteration >= this.options.iterations) {
+
+        if (
+          this.options.iterations !== Infinity &&
+          this.options.iterations !== undefined &&
+          iteration >= this.options.iterations
+        ) {
           this.stop();
           // FIX BUG-ERR-001: Wrap onComplete callback in try-catch to prevent crashes
           if (this.options.onComplete) {
@@ -176,7 +182,7 @@ export class Animation implements Disposable {
           }
         }
       }
-      
+
       // Update paused state in case of pause
       this.pausedFrame = frame;
       this.pausedIteration = iteration;
@@ -192,24 +198,24 @@ export class Animation implements Disposable {
     }
     this.running = false;
     ResourceManager.unregister(this);
-    
+
     // Reset paused state on stop
     this.pausedFrame = 0;
     this.pausedIteration = 0;
-    
+
     // Show cursor using cursor manager
     if (!this.isDisposed) {
       cursorManager.show(this.componentId);
     }
   }
-  
+
   pause(frame?: number, iteration?: number): void {
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
     }
     this.running = false;
-    
+
     // Save current state if provided
     if (frame !== undefined) {
       this.pausedFrame = frame;
@@ -218,23 +224,23 @@ export class Animation implements Disposable {
       this.pausedIteration = iteration;
     }
   }
-  
+
   resume(): void {
     if (!this.running && !this.isDisposed) {
       this.start();
     }
   }
-  
+
   dispose(): void {
     if (this.isDisposed) return;
     this.isDisposed = true;
-    
+
     // Unregister from ResourceManager
     ResourceManager.unregister(this);
-    
+
     // Stop animation
     this.stop();
-    
+
     // Ensure cursor is shown by this component
     cursorManager.show(this.componentId);
   }
@@ -275,11 +281,7 @@ export class Animation implements Disposable {
   }
 }
 
-export function animate(
-  text: string,
-  type: AnimationType,
-  options?: AnimationOptions
-): Animation {
+export function animate(text: string, type: AnimationType, options?: AnimationOptions): Animation {
   const animation = new Animation(text, type, options);
   animation.start();
   return animation;
@@ -301,15 +303,82 @@ export const spinners = {
   bar: { frames: ['▁', '▃', '▄', '▅', '▆', '▇', '█', '▇', '▆', '▅', '▄', '▃'], interval: 80 },
   earth: { frames: ['🌍', '🌎', '🌏'], interval: 180 },
   moon: { frames: ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'], interval: 80 },
-  clock: { frames: ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛'], interval: 100 },
+  clock: {
+    frames: ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛'],
+    interval: 100
+  },
   balloon: { frames: [' ', '.', 'o', 'O', '@', '*', ' '], interval: 140 },
   noise: { frames: ['▓', '▒', '░'], interval: 100 },
   boxBounce: { frames: ['▖', '▘', '▝', '▗'], interval: 120 },
   triangle: { frames: ['◢', '◣', '◤', '◥'], interval: 50 },
   binary: { frames: ['010010', '101101', '010010', '101010'], interval: 120 },
   runner: { frames: ['🚶', '🏃'], interval: 140 },
-  pong: { frames: ['▐⠂       ▌', '▐⠈       ▌', '▐ ⠂      ▌', '▐ ⠠      ▌', '▐  ⡀     ▌', '▐  ⠠     ▌', '▐   ⠂    ▌', '▐   ⠈    ▌', '▐    ⠂   ▌', '▐    ⠠   ▌', '▐     ⡀  ▌', '▐     ⠠  ▌', '▐      ⠂ ▌', '▐      ⠈ ▌', '▐       ⠂▌', '▐       ⠠▌', '▐       ⡀▌', '▐      ⠠ ▌', '▐      ⠂ ▌', '▐     ⠈  ▌', '▐     ⠂  ▌', '▐    ⠠   ▌', '▐    ⡀   ▌', '▐   ⠠    ▌', '▐   ⠂    ▌', '▐  ⠈     ▌', '▐  ⠂     ▌', '▐ ⠠      ▌', '▐ ⡀      ▌', '▐⠠       ▌'], interval: 80 },
-  shark: { frames: ['▐|\\____________▌', '▐_|\\___________▌', '▐__|\\__________▌', '▐___|\\_________▌', '▐____|\\________▌', '▐_____|\\_______▌', '▐______|\\______▌', '▐_______|\\_____▌', '▐________|\\____▌', '▐_________|\\___▌', '▐__________|\\__▌', '▐___________|\\_▌', '▐____________|\\▌', '▐____________/|▌', '▐___________/|_▌', '▐__________/|__▌', '▐_________/|___▌', '▐________/|____▌', '▐_______/|_____▌', '▐______/|______▌', '▐_____/|_______▌', '▐____/|________▌', '▐___/|_________▌', '▐__/|__________▌', '▐_/|___________▌', '▐/|____________▌'], interval: 120 },
+  pong: {
+    frames: [
+      '▐⠂       ▌',
+      '▐⠈       ▌',
+      '▐ ⠂      ▌',
+      '▐ ⠠      ▌',
+      '▐  ⡀     ▌',
+      '▐  ⠠     ▌',
+      '▐   ⠂    ▌',
+      '▐   ⠈    ▌',
+      '▐    ⠂   ▌',
+      '▐    ⠠   ▌',
+      '▐     ⡀  ▌',
+      '▐     ⠠  ▌',
+      '▐      ⠂ ▌',
+      '▐      ⠈ ▌',
+      '▐       ⠂▌',
+      '▐       ⠠▌',
+      '▐       ⡀▌',
+      '▐      ⠠ ▌',
+      '▐      ⠂ ▌',
+      '▐     ⠈  ▌',
+      '▐     ⠂  ▌',
+      '▐    ⠠   ▌',
+      '▐    ⡀   ▌',
+      '▐   ⠠    ▌',
+      '▐   ⠂    ▌',
+      '▐  ⠈     ▌',
+      '▐  ⠂     ▌',
+      '▐ ⠠      ▌',
+      '▐ ⡀      ▌',
+      '▐⠠       ▌'
+    ],
+    interval: 80
+  },
+  shark: {
+    frames: [
+      '▐|\\____________▌',
+      '▐_|\\___________▌',
+      '▐__|\\__________▌',
+      '▐___|\\_________▌',
+      '▐____|\\________▌',
+      '▐_____|\\_______▌',
+      '▐______|\\______▌',
+      '▐_______|\\_____▌',
+      '▐________|\\____▌',
+      '▐_________|\\___▌',
+      '▐__________|\\__▌',
+      '▐___________|\\_▌',
+      '▐____________|\\▌',
+      '▐____________/|▌',
+      '▐___________/|_▌',
+      '▐__________/|__▌',
+      '▐_________/|___▌',
+      '▐________/|____▌',
+      '▐_______/|_____▌',
+      '▐______/|______▌',
+      '▐_____/|_______▌',
+      '▐____/|________▌',
+      '▐___/|_________▌',
+      '▐__/|__________▌',
+      '▐_/|___________▌',
+      '▐/|____________▌'
+    ],
+    interval: 120
+  },
   dqpb: { frames: ['d', 'q', 'p', 'b'], interval: 100 },
   weather: { frames: ['☀️ ', '⛅ ', '🌤 ', '⛈ ', '🌧 ', '🌦 ', '☀️ '], interval: 100 },
   christmas: { frames: ['🌲', '🎄'], interval: 400 }
@@ -371,11 +440,9 @@ export class Spinner implements Disposable {
     // Validate interval
     const intervalValidation = InputValidator.validatePositiveNumber(finalInterval, 'interval');
     if (!intervalValidation.valid) {
-      throw new AnimationError(
-        intervalValidation.error!,
-        ErrorCode.INVALID_NUMBER_INPUT,
-        { interval: finalInterval }
-      );
+      throw new AnimationError(intervalValidation.error!, ErrorCode.INVALID_NUMBER_INPUT, {
+        interval: finalInterval
+      });
     }
 
     this.frames = [...spinners[spinnerName].frames];
@@ -394,11 +461,9 @@ export class Spinner implements Disposable {
   set text(value: string) {
     const textValidation = InputValidator.validateText(value);
     if (!textValidation.valid) {
-      throw new AnimationError(
-        textValidation.error!,
-        ErrorCode.INVALID_TEXT_INPUT,
-        { text: value }
-      );
+      throw new AnimationError(textValidation.error!, ErrorCode.INVALID_TEXT_INPUT, {
+        text: value
+      });
     }
     this._text = textValidation.value!.text;
   }
@@ -548,16 +613,16 @@ export function pulse(text: string, options: { color?: string; duration?: number
   const frames: string[] = [];
   // Ensure totalFrames is at least 1 to prevent empty array
   const totalFrames = Math.max(1, Math.floor((options.duration || 1000) / 100)); // 100ms per frame
-  
+
   for (let i = 0; i < totalFrames; i++) {
     let styledText = text;
     if (options.color) {
       const style = new Style([], [], { force: true });
       styledText = style.color(options.color).apply(text);
     }
-    
+
     frames.push(styledText);
   }
-  
+
   return frames;
 }

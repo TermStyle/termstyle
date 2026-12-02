@@ -11,13 +11,14 @@ export interface TerminalInfo {
   rows: number;
 }
 
-const getIsCI = (): boolean => Boolean(
-  process.env.CI ||
-  process.env.CONTINUOUS_INTEGRATION ||
-  process.env.BUILD_NUMBER ||
-  process.env.RUN_ID ||
-  false
-);
+const getIsCI = (): boolean =>
+  Boolean(
+    process.env.CI ||
+    process.env.CONTINUOUS_INTEGRATION ||
+    process.env.BUILD_NUMBER ||
+    process.env.RUN_ID ||
+    false
+  );
 
 type ColorLevel = 0 | 1 | 2 | 3;
 
@@ -48,7 +49,12 @@ function parseForceColor(value: string | undefined): ColorLevel | undefined {
  * Precedence: FORCE_COLOR > NO_COLOR / NODE_DISABLE_COLORS (when non-empty) >
  * non-TTY > TERM=dumb > Windows build > CI > COLORTERM / TERM heuristics.
  */
-export function detectColorLevel({ env, isTTY, platform = process.platform, osRelease }: ColorDetectionInput): ColorLevel {
+export function detectColorLevel({
+  env,
+  isTTY,
+  platform = process.platform,
+  osRelease
+}: ColorDetectionInput): ColorLevel {
   const forced = parseForceColor(env.FORCE_COLOR);
   if (forced !== undefined) return forced;
 
@@ -67,13 +73,19 @@ export function detectColorLevel({ env, isTTY, platform = process.platform, osRe
 
   if (env.CI) {
     if (env.GITHUB_ACTIONS || env.GITEA_ACTIONS) return 3;
-    if (['TRAVIS', 'CIRCLECI', 'APPVEYOR', 'GITLAB_CI', 'BUILDKITE', 'DRONE'].some(name => name in env)) return 1;
+    if (
+      ['TRAVIS', 'CIRCLECI', 'APPVEYOR', 'GITLAB_CI', 'BUILDKITE', 'DRONE'].some(
+        name => name in env
+      )
+    )
+      return 1;
     return 0;
   }
 
   const colorterm = env.COLORTERM?.toLowerCase();
   if (colorterm === 'truecolor' || colorterm === '24bit') return 3;
-  if (env.TERM === 'xterm-kitty' || env.TERM === 'xterm-ghostty' || env.TERM === 'wezterm') return 3;
+  if (env.TERM === 'xterm-kitty' || env.TERM === 'xterm-ghostty' || env.TERM === 'wezterm')
+    return 3;
   if (env.TERM_PROGRAM === 'iTerm.app') {
     const major = Number.parseInt((env.TERM_PROGRAM_VERSION || '').split('.')[0]!, 10);
     return major >= 3 ? 3 : 2;
@@ -82,7 +94,8 @@ export function detectColorLevel({ env, isTTY, platform = process.platform, osRe
 
   const term = env.TERM || '';
   if (/-256(?:colou?r)?$/i.test(term)) return 2;
-  if (/^(?:screen|xterm|vt100|vt220|rxvt|tmux|alacritty)|color|ansi|cygwin|linux/i.test(term)) return 1;
+  if (/^(?:screen|xterm|vt100|vt220|rxvt|tmux|alacritty)|color|ansi|cygwin|linux/i.test(term))
+    return 1;
   if (colorterm) return 1;
 
   return 0;
@@ -116,7 +129,7 @@ export const getTerminalInfo = (): TerminalInfo => {
     // Not a TTY (piped, CI): stdout has no size, so honour COLUMNS/LINES before the 80x24 default.
     const columns = Math.max(1, process.stdout?.columns || envSize(process.env.COLUMNS) || 80);
     const rows = Math.max(1, process.stdout?.rows || envSize(process.env.LINES) || 24);
-    
+
     return {
       supportsColor: colorLevel > 0,
       colorLevel,
@@ -151,13 +164,13 @@ const TERMINAL_INFO_TTL = 5 * 60 * 1000;
 
 export const terminal = (): TerminalInfo => {
   const now = Date.now();
-  
+
   // Check if cache is expired or doesn't exist
-  if (!terminalInfo || (now - terminalInfoTimestamp) > TERMINAL_INFO_TTL) {
+  if (!terminalInfo || now - terminalInfoTimestamp > TERMINAL_INFO_TTL) {
     terminalInfo = getTerminalInfo();
     terminalInfoTimestamp = now;
   }
-  
+
   return terminalInfo;
 };
 
@@ -167,7 +180,12 @@ export const updateTerminalInfo = (): void => {
 };
 
 export const cleanup = (): void => {
-  if (resizeListener && typeof process !== 'undefined' && process.stdout && typeof process.stdout.removeListener === 'function') {
+  if (
+    resizeListener &&
+    typeof process !== 'undefined' &&
+    process.stdout &&
+    typeof process.stdout.removeListener === 'function'
+  ) {
     try {
       process.stdout.removeListener('resize', resizeListener);
       resizeListener = null;

@@ -12,7 +12,7 @@ import {
   ResourceError,
   TermStyleError,
   TerminalError,
-  ValidationError,
+  ValidationError
 } from '../../src/core/errors';
 
 afterEach(() => {
@@ -28,7 +28,7 @@ describe('TermStyleError', () => {
       code: ErrorCode.INVALID_TEXT_INPUT,
       message: 'bad text',
       details: { text: 1 },
-      suggestions: ['pass a string'],
+      suggestions: ['pass a string']
     });
 
     expect(error).toBeInstanceOf(Error);
@@ -44,18 +44,27 @@ describe('TermStyleError', () => {
       message: 'bad text',
       details: { text: 1 },
       suggestions: ['pass a string'],
-      timestamp: error.timestamp.toISOString(),
+      timestamp: error.timestamp.toISOString()
     });
   });
 
   it('omits empty details and suggestions from the full message', () => {
-    const error = new TermStyleError({ code: ErrorCode.OPERATION_TIMEOUT, message: 'slow', details: {}, suggestions: [] });
+    const error = new TermStyleError({
+      code: ErrorCode.OPERATION_TIMEOUT,
+      message: 'slow',
+      details: {},
+      suggestions: []
+    });
     expect(error.getFullMessage()).toBe(`[${ErrorCode.OPERATION_TIMEOUT}] slow`);
   });
 
   it('appends the cause to the stack', () => {
     const cause = new Error('root cause');
-    const error = new TermStyleError({ code: ErrorCode.OPERATION_TIMEOUT, message: 'wrapped', cause });
+    const error = new TermStyleError({
+      code: ErrorCode.OPERATION_TIMEOUT,
+      message: 'wrapped',
+      cause
+    });
     expect(error.cause).toBe(cause);
     expect(error.stack).toContain('Caused by: Error: root cause');
   });
@@ -63,7 +72,11 @@ describe('TermStyleError', () => {
   it('does not append a cause without a stack', () => {
     const cause = new Error('no stack');
     cause.stack = undefined;
-    const error = new TermStyleError({ code: ErrorCode.OPERATION_TIMEOUT, message: 'wrapped', cause });
+    const error = new TermStyleError({
+      code: ErrorCode.OPERATION_TIMEOUT,
+      message: 'wrapped',
+      cause
+    });
     expect(error.stack).not.toContain('Caused by');
   });
 
@@ -72,7 +85,9 @@ describe('TermStyleError', () => {
     // @ts-expect-error -- simulating a runtime without captureStackTrace
     Error.captureStackTrace = undefined;
     try {
-      expect(new TermStyleError({ code: ErrorCode.OPERATION_TIMEOUT, message: 'm' }).message).toBe('m');
+      expect(new TermStyleError({ code: ErrorCode.OPERATION_TIMEOUT, message: 'm' }).message).toBe(
+        'm'
+      );
     } finally {
       Error.captureStackTrace = capture;
     }
@@ -95,7 +110,9 @@ describe('error subclasses', () => {
     expect(new AnimationError('a').code).toBe(ErrorCode.ANIMATION_FRAME_ERROR);
     expect(new ConfigurationError('c').code).toBe(ErrorCode.CONFIG_INVALID_OPTION);
     expect(new AnimationError('a').name).toBe('AnimationError');
-    expect(new ConfigurationError('c', ErrorCode.CONFIG_INVALID_OPTION, { k: 1 }).details).toEqual({ k: 1 });
+    expect(new ConfigurationError('c', ErrorCode.CONFIG_INVALID_OPTION, { k: 1 }).details).toEqual({
+      k: 1
+    });
   });
 
   it('TerminalError suggests colour settings for TERMINAL_NO_COLOR', () => {
@@ -151,7 +168,9 @@ describe('ErrorRecovery', () => {
 
   it('retry() gives up with a TermStyleError naming the last failure', async () => {
     const last = new Error('still failing');
-    const error = await ErrorRecovery.retry(() => Promise.reject(last), 1, 0).catch((e: unknown) => e);
+    const error = await ErrorRecovery.retry(() => Promise.reject(last), 1, 0).catch(
+      (e: unknown) => e
+    );
     expect(error).toBeInstanceOf(TermStyleError);
     expect((error as TermStyleError).code).toBe(ErrorCode.OPERATION_TIMEOUT);
     expect((error as TermStyleError).cause).toBe(last);
@@ -167,7 +186,10 @@ describe('ErrorRecovery', () => {
     }).catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(100 + 200);
     expect(calls).toBe(3);
-    expect(((await result) as TermStyleError).details).toEqual({ maxAttempts: 3, initialDelay: 100 });
+    expect(((await result) as TermStyleError).details).toEqual({
+      maxAttempts: 3,
+      initialDelay: 100
+    });
   });
 
   it('withErrorBoundary() returns the handler result or rethrows', () => {
@@ -175,7 +197,12 @@ describe('ErrorRecovery', () => {
     const fails = (): number => {
       throw boom;
     };
-    expect(ErrorRecovery.withErrorBoundary((n: number) => n * 2, () => 0)(4)).toBe(8);
+    expect(
+      ErrorRecovery.withErrorBoundary(
+        (n: number) => n * 2,
+        () => 0
+      )(4)
+    ).toBe(8);
     expect(ErrorRecovery.withErrorBoundary(fails, () => 7)()).toBe(7);
     expect(() => ErrorRecovery.withErrorBoundary(fails, () => undefined)()).toThrow(boom);
   });
@@ -199,7 +226,9 @@ describe('ErrorContext', () => {
   });
 
   it('withContext() adds entries for the duration of the call, also when it throws', () => {
-    expect(ErrorContext.withContext({ op: 'render' }, () => ErrorContext.getAll())).toEqual({ op: 'render' });
+    expect(ErrorContext.withContext({ op: 'render' }, () => ErrorContext.getAll())).toEqual({
+      op: 'render'
+    });
     expect(ErrorContext.getAll()).toEqual({});
 
     expect(() =>

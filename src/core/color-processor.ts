@@ -15,7 +15,8 @@ const RGB_FUNCTION = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/;
 const HSL_FUNCTION = /^hsla?\((\d+),\s*(\d+)%,\s*(\d+)%(?:,\s*[\d.]+)?\)$/;
 
 /** Own keys only: `in` would also accept Object.prototype members such as "constructor". */
-const isColorName = (name: string): boolean => Object.prototype.hasOwnProperty.call(colorNames, name);
+const isColorName = (name: string): boolean =>
+  Object.prototype.hasOwnProperty.call(colorNames, name);
 
 const colorNames: Record<string, string> = {
   // Basic colors
@@ -29,7 +30,7 @@ const colorNames: Record<string, string> = {
   black: '#000000',
   gray: '#808080',
   grey: '#808080',
-  
+
   // Extended colors
   orange: '#ffa500',
   purple: '#800080',
@@ -45,7 +46,7 @@ const colorNames: Record<string, string> = {
   maroon: '#800000',
   fuchsia: '#ff00ff',
   aqua: '#00ffff',
-  
+
   // Web colors
   aliceblue: '#f0f8ff',
   antiquewhite: '#faebd7',
@@ -178,13 +179,13 @@ export class ColorProcessor {
    */
   static processColor(input: ColorInput): RGBTuple {
     const key = this.getCacheKey(input);
-    
+
     // Check cache first
     const cached = cacheManager.getColor(key);
     if (cached) {
       return cached;
     }
-    
+
     const result = this.convertColor(input);
     cacheManager.setColor(key, result);
     return result;
@@ -195,7 +196,7 @@ export class ColorProcessor {
    */
   static hslToRgb(h: number, s: number, l: number): RGBTuple {
     const key = `hsl(${h},${s},${l})`;
-    
+
     const cached = cacheManager.getHslColor(key);
     if (cached) {
       return cached;
@@ -233,7 +234,12 @@ export class ColorProcessor {
    */
   static isValidColorString(input: string): boolean {
     const trimmed = input.trim().toLowerCase();
-    return isColorName(trimmed) || this.isValidHex(input) || RGB_FUNCTION.test(trimmed) || HSL_FUNCTION.test(trimmed);
+    return (
+      isColorName(trimmed) ||
+      this.isValidHex(input) ||
+      RGB_FUNCTION.test(trimmed) ||
+      HSL_FUNCTION.test(trimmed)
+    );
   }
 
   /**
@@ -280,26 +286,22 @@ export class ColorProcessor {
     if (typeof input === 'number') {
       // Convert number to RGB (assuming 24-bit color)
       const num = Math.max(0, Math.min(0xffffff, Math.floor(input)));
-      return [
-        (num >> 16) & 0xff,
-        (num >> 8) & 0xff,
-        num & 0xff
-      ] as RGBTuple;
+      return [(num >> 16) & 0xff, (num >> 8) & 0xff, num & 0xff] as RGBTuple;
     }
 
     if (typeof input === 'string') {
       const trimmed = input.trim().toLowerCase();
-      
+
       // Check if it's a color name
       if (isColorName(trimmed)) {
         return hexToRgb(colorNames[trimmed]!);
       }
-      
+
       // Check if it's a hex color
       if (this.isValidHex(input)) {
         return hexToRgb(input);
       }
-      
+
       // Handle rgb() and rgba() functions
       const rgbMatch = trimmed.match(RGB_FUNCTION);
       if (rgbMatch) {
@@ -332,7 +334,7 @@ export class ColorProcessor {
     l = Math.max(0, Math.min(100, l)) / 100; // Convert to 0-1
 
     const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
     const m = l - c / 2;
 
     let r: number, g: number, b: number;
@@ -379,6 +381,6 @@ export class ColorProcessor {
     const gIndex = Math.round((g / 255) * 5);
     const bIndex = Math.round((b / 255) * 5);
 
-    return 16 + (36 * rIndex) + (6 * gIndex) + bIndex;
+    return 16 + 36 * rIndex + 6 * gIndex + bIndex;
   }
 }

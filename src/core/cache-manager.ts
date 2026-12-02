@@ -16,25 +16,25 @@ export interface CacheStats {
 
 export class CacheManager {
   private static instance: CacheManager;
-  
+
   // Color conversion caches
   private colorCache: LRUCacheOptimized<string, RGBTuple>;
   private hexCache: LRUCacheOptimized<string, RGBTuple>;
   private hslCache: LRUCacheOptimized<string, RGBTuple>;
-  
+
   // Gradient cache
   private gradientCache: LRUCacheOptimized<string, string>;
-  
+
   // Style cache (for commonly used styles)
   private styleCache: Map<string, Style>;
-  
+
   // Cache statistics
   private stats = {
     color: { hits: 0, misses: 0 },
     gradient: { hits: 0, misses: 0 },
     style: { hits: 0, misses: 0 }
   };
-  
+
   private constructor() {
     // Initialize caches with reasonable sizes
     this.colorCache = new LRUCacheOptimized<string, RGBTuple>(1000);
@@ -43,14 +43,14 @@ export class CacheManager {
     this.gradientCache = new LRUCacheOptimized<string, string>(100);
     this.styleCache = new Map<string, Style>();
   }
-  
+
   static getInstance(): CacheManager {
     if (!this.instance) {
       this.instance = new CacheManager();
     }
     return this.instance;
   }
-  
+
   // Color caching methods
   getColor(key: string): RGBTuple | undefined {
     const cached = this.colorCache.get(key);
@@ -61,11 +61,11 @@ export class CacheManager {
     this.stats.color.misses++;
     return undefined;
   }
-  
+
   setColor(key: string, value: RGBTuple): void {
     this.colorCache.set(key, value);
   }
-  
+
   getHexColor(hex: string): RGBTuple | undefined {
     const cached = this.hexCache.get(hex);
     if (cached) {
@@ -75,11 +75,11 @@ export class CacheManager {
     this.stats.color.misses++;
     return undefined;
   }
-  
+
   setHexColor(hex: string, value: RGBTuple): void {
     this.hexCache.set(hex, value);
   }
-  
+
   getHslColor(key: string): RGBTuple | undefined {
     const cached = this.hslCache.get(key);
     if (cached) {
@@ -89,11 +89,11 @@ export class CacheManager {
     this.stats.color.misses++;
     return undefined;
   }
-  
+
   setHslColor(key: string, value: RGBTuple): void {
     this.hslCache.set(key, value);
   }
-  
+
   // Gradient caching
   getGradient(key: string): string | undefined {
     const cached = this.gradientCache.get(key);
@@ -104,11 +104,11 @@ export class CacheManager {
     this.stats.gradient.misses++;
     return undefined;
   }
-  
+
   setGradient(key: string, value: string): void {
     this.gradientCache.set(key, value);
   }
-  
+
   // Style caching for common styles
   getStyle(key: string): Style | undefined {
     const cached = this.styleCache.get(key);
@@ -119,7 +119,7 @@ export class CacheManager {
     this.stats.style.misses++;
     return undefined;
   }
-  
+
   setStyle(key: string, value: Style): void {
     // Limit style cache size to prevent memory issues
     if (this.styleCache.size >= 100) {
@@ -130,7 +130,7 @@ export class CacheManager {
     }
     this.styleCache.set(key, value);
   }
-  
+
   // Cache management
   clear(): void {
     this.colorCache.clear();
@@ -140,21 +140,21 @@ export class CacheManager {
     this.styleCache.clear();
     this.resetStats();
   }
-  
+
   clearColors(): void {
     this.colorCache.clear();
     this.hexCache.clear();
     this.hslCache.clear();
   }
-  
+
   clearGradients(): void {
     this.gradientCache.clear();
   }
-  
+
   clearStyles(): void {
     this.styleCache.clear();
   }
-  
+
   // Statistics
   getStats(): Record<string, CacheStats> {
     return {
@@ -178,7 +178,7 @@ export class CacheManager {
       }
     };
   }
-  
+
   resetStats(): void {
     this.stats = {
       color: { hits: 0, misses: 0 },
@@ -186,7 +186,7 @@ export class CacheManager {
       style: { hits: 0, misses: 0 }
     };
   }
-  
+
   // Hit rate calculation
   getHitRate(type: 'color' | 'gradient' | 'style'): number {
     const stats = this.stats[type];

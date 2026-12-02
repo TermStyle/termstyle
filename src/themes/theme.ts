@@ -45,7 +45,11 @@ type StyleFactory = (base: Style) => Style;
 function lazyStyles(factories: Record<string, StyleFactory>): ThemeStyles {
   const styles: ThemeStyles = {};
   for (const [name, factory] of Object.entries(factories)) {
-    Object.defineProperty(styles, name, { get: () => factory(new Style()), enumerable: true, configurable: true });
+    Object.defineProperty(styles, name, {
+      get: () => factory(new Style()),
+      enumerable: true,
+      configurable: true
+    });
   }
   return styles;
 }
@@ -81,7 +85,7 @@ export const defaultTheme: Theme = {
 
 export const themes: Record<string, Theme> = {
   default: defaultTheme,
-  
+
   dark: {
     name: 'dark',
     colors: {
@@ -97,20 +101,20 @@ export const themes: Record<string, Theme> = {
       highlight: '#d19a66'
     },
     styles: lazyStyles({
-    heading1: s => s.bold.color('#61afef'),
-    heading2: s => s.bold.color('#98c379'),
-    heading3: s => s.color('#e5c07b'),
-    text: s => s.color('#abb2bf'),
-    bold: s => s.bold,
-    italic: s => s.italic,
-    underline: s => s.underline,
-    code: s => s.bgColor('#282c34').color('#abb2bf'),
-    link: s => s.underline.color('#61afef'),
-    quote: s => s.italic.color('#5c6370'),
-    list: s => s.color('#abb2bf')
-  })
+      heading1: s => s.bold.color('#61afef'),
+      heading2: s => s.bold.color('#98c379'),
+      heading3: s => s.color('#e5c07b'),
+      text: s => s.color('#abb2bf'),
+      bold: s => s.bold,
+      italic: s => s.italic,
+      underline: s => s.underline,
+      code: s => s.bgColor('#282c34').color('#abb2bf'),
+      link: s => s.underline.color('#61afef'),
+      quote: s => s.italic.color('#5c6370'),
+      list: s => s.color('#abb2bf')
+    })
   },
-  
+
   ocean: {
     name: 'ocean',
     colors: {
@@ -126,20 +130,20 @@ export const themes: Record<string, Theme> = {
       highlight: '#ffdc00'
     },
     styles: lazyStyles({
-    heading1: s => s.bold.color('#0074d9'),
-    heading2: s => s.bold.color('#39cccc'),
-    heading3: s => s.color('#7fdbff'),
-    text: s => s,
-    bold: s => s.bold,
-    italic: s => s.italic,
-    underline: s => s.underline,
-    code: s => s.bgColor('#001f3f').color('#7fdbff'),
-    link: s => s.underline.color('#0074d9'),
-    quote: s => s.italic.color('#39cccc'),
-    list: s => s.color('#0074d9')
-  })
+      heading1: s => s.bold.color('#0074d9'),
+      heading2: s => s.bold.color('#39cccc'),
+      heading3: s => s.color('#7fdbff'),
+      text: s => s,
+      bold: s => s.bold,
+      italic: s => s.italic,
+      underline: s => s.underline,
+      code: s => s.bgColor('#001f3f').color('#7fdbff'),
+      link: s => s.underline.color('#0074d9'),
+      quote: s => s.italic.color('#39cccc'),
+      list: s => s.color('#0074d9')
+    })
   },
-  
+
   forest: {
     name: 'forest',
     colors: {
@@ -155,18 +159,18 @@ export const themes: Record<string, Theme> = {
       highlight: '#ffd700'
     },
     styles: lazyStyles({
-    heading1: s => s.bold.color('#228b22'),
-    heading2: s => s.bold.color('#32cd32'),
-    heading3: s => s.color('#8b4513'),
-    text: s => s,
-    bold: s => s.bold,
-    italic: s => s.italic,
-    underline: s => s.underline,
-    code: s => s.bgColor('#013220').color('#90ee90'),
-    link: s => s.underline.color('#228b22'),
-    quote: s => s.italic.color('#8b4513'),
-    list: s => s.color('#228b22')
-  })
+      heading1: s => s.bold.color('#228b22'),
+      heading2: s => s.bold.color('#32cd32'),
+      heading3: s => s.color('#8b4513'),
+      text: s => s,
+      bold: s => s.bold,
+      italic: s => s.italic,
+      underline: s => s.underline,
+      code: s => s.bgColor('#013220').color('#90ee90'),
+      link: s => s.underline.color('#228b22'),
+      quote: s => s.italic.color('#8b4513'),
+      list: s => s.color('#228b22')
+    })
   }
 };
 
@@ -174,14 +178,14 @@ export const themes: Record<string, Theme> = {
 export function create(colors: ThemeColors): any {
   const style = new Style();
   const proxy: any = {};
-  
+
   // Add color methods
   Object.entries(colors).forEach(([name, color]) => {
     if (color) {
       proxy[name] = (text: string) => style.color(color).apply(text);
     }
   });
-  
+
   return proxy;
 }
 
@@ -239,7 +243,7 @@ export class ThemeManager {
 
   applyTheme(): Record<string, (...args: any[]) => any> {
     const themedFormatters: Record<string, (...args: any[]) => any> = {};
-    
+
     // Create themed color functions
     Object.entries(this.currentTheme.colors).forEach(([name, color]) => {
       if (color) {
@@ -248,14 +252,14 @@ export class ThemeManager {
         };
       }
     });
-    
+
     // Create themed style functions
     Object.entries(this.currentTheme.styles).forEach(([name, style]) => {
       if (style) {
         themedFormatters[name] = (text: string) => style.apply(text);
       }
     });
-    
+
     return themedFormatters;
   }
 

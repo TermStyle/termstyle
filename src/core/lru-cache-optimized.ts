@@ -17,7 +17,7 @@ export class LRUCacheOptimized<K, V> {
     if (!this.cache.has(key)) {
       return undefined;
     }
-    
+
     // Move to end (most recently used)
     const value = this.cache.get(key)!;
     this.cache.delete(key);
@@ -36,7 +36,7 @@ export class LRUCacheOptimized<K, V> {
         this.cache.delete(firstKey);
       }
     }
-    
+
     // Add to end (most recently used)
     this.cache.set(key, value);
   }
@@ -93,7 +93,7 @@ export function memoizeOptimized<Args extends unknown[], Return>(
 
   return (...args: Args): Return => {
     const key = keyGen(...args);
-    
+
     const cached = cache.get(key);
     if (cached !== undefined) {
       return cached;

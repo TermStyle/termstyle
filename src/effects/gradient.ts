@@ -7,12 +7,10 @@ import { cacheManager } from '../core/cache-manager';
 import { InputValidator } from '../core/validators';
 import { ValidationError, ErrorCode, ErrorRecovery } from '../core/errors';
 
-
-
 // Convert RGB to basic color (30-37)
 function rgbToBasic(r: number, g: number, b: number): number {
   const brightness = (r + g + b) / 3;
-  
+
   if (brightness < 64) return 30; // black
   if (r > g && r > b) return 31; // red
   if (g > r && g > b) return 32; // green
@@ -76,13 +74,26 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   let r: number, g: number, b: number;
 
   switch (i % 6) {
-    case 0: [r, g, b] = [v, t, p]; break;
-    case 1: [r, g, b] = [q, v, p]; break;
-    case 2: [r, g, b] = [p, v, t]; break;
-    case 3: [r, g, b] = [p, q, v]; break;
-    case 4: [r, g, b] = [t, p, v]; break;
-    case 5: [r, g, b] = [v, p, q]; break;
-    default: [r, g, b] = [0, 0, 0];
+    case 0:
+      [r, g, b] = [v, t, p];
+      break;
+    case 1:
+      [r, g, b] = [q, v, p];
+      break;
+    case 2:
+      [r, g, b] = [p, v, t];
+      break;
+    case 3:
+      [r, g, b] = [p, q, v];
+      break;
+    case 4:
+      [r, g, b] = [t, p, v];
+      break;
+    case 5:
+      [r, g, b] = [v, p, q];
+      break;
+    default:
+      [r, g, b] = [0, 0, 0];
   }
 
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
@@ -149,7 +160,7 @@ function optimizedGradientBase(
     return '';
   }
   const validatedText = textValidation.value!.text;
-  
+
   // Check terminal color support
   const termInfo = terminal();
   if (!termInfo.supportsColor) {
@@ -160,17 +171,13 @@ function optimizedGradientBase(
   const colorValidation = InputValidator.validateColorArray(colors);
   if (!colorValidation.valid) {
     if (process.env.NODE_ENV === 'development') {
-      throw new ValidationError(
-        colorValidation.error!,
-        ErrorCode.INVALID_COLOR_INPUT,
-        { colors }
-      );
+      throw new ValidationError(colorValidation.error!, ErrorCode.INVALID_COLOR_INPUT, { colors });
     }
     return validatedText;
   }
-  
+
   const validColors = colorValidation.value!.map(vc => vc.original);
-  
+
   if (validColors.length === 0) return validatedText;
   if (validColors.length === 1) {
     const color = validColors[0]!;
@@ -191,12 +198,14 @@ function optimizedGradientBase(
 
   // Check cache for this gradient configuration
   const cacheable = validatedText.length <= MAX_CACHED_TEXT_LENGTH;
-  const cacheKey = cacheable ? getGradientCacheKey(validatedText, validColors, options, termInfo.colorLevel) : '';
+  const cacheKey = cacheable
+    ? getGradientCacheKey(validatedText, validColors, options, termInfo.colorLevel)
+    : '';
   const cached = cacheable ? cacheManager.getGradient(cacheKey) : undefined;
   if (cached) {
     return cached;
   }
-  
+
   // Pre-compute all colors for performance
   const colorStops = validColors.map(convertColorInput);
   const segments = Math.max(1, colorStops.length - 1);
@@ -235,13 +244,13 @@ function optimizedGradientBase(
     const segmentEnd = Math.floor(((segment + 1) * totalChars) / segments);
     const segmentLength = segmentEnd - segmentStart;
     const segmentProgress = segmentLength > 0 ? (i - segmentStart) / segmentLength : 0;
-    
+
     const startColor = colorStops[segment]!;
     // Ensure we don't go out of bounds for the last segment
     const endColor = colorStops[Math.min(segment + 1, colorStops.length - 1)]!;
-    
+
     let r: number, g: number, b: number;
-    
+
     if (useHsvInterpolation) {
       const color = interpolateHsv(startColor, endColor, segmentProgress, options.hsvSpin);
       [r, g, b] = color;
@@ -251,11 +260,20 @@ function optimizedGradientBase(
       g = Math.round(startColor[1] + (endColor[1] - startColor[1]) * segmentProgress);
       b = Math.round(startColor[2] + (endColor[2] - startColor[2]) * segmentProgress);
     }
-    
+
     // Build ANSI code based on terminal color support
     if (colorLevel >= 3) {
       // 24-bit true color
-      builder.append('\u001b[38;2;').append(r).append(';').append(g).append(';').append(b).append('m').append(char).append(colorReset);
+      builder
+        .append('\u001b[38;2;')
+        .append(r)
+        .append(';')
+        .append(g)
+        .append(';')
+        .append(b)
+        .append('m')
+        .append(char)
+        .append(colorReset);
     } else if (colorLevel >= 2) {
       // 256 color mode - use cached conversion
       const colorIndex = ColorProcessor.rgbTo256(r, g, b);
@@ -266,12 +284,12 @@ function optimizedGradientBase(
       builder.append('\u001b[').append(basicColor).append('m').append(char).append(colorReset);
     }
   }
-  
+
   const result = builder.toString();
-  
+
   // Cache the result
   if (cacheable) cacheManager.setGradient(cacheKey, result);
-  
+
   return result;
 }
 
@@ -298,9 +316,21 @@ export function gradient(
 
 // Add linear method for backward compatibility
 export interface GradientAPI {
-  (text: string, colors: (string | number | [number, number, number])[], options?: GradientOptions): string;
-  (colors: (string | number | [number, number, number])[]): (text: string, options?: GradientOptions) => string;
-  linear: (text: string, options: { from: string | number | [number, number, number]; to: string | number | [number, number, number] }) => string;
+  (
+    text: string,
+    colors: (string | number | [number, number, number])[],
+    options?: GradientOptions
+  ): string;
+  (
+    colors: (string | number | [number, number, number])[]
+  ): (text: string, options?: GradientOptions) => string;
+  linear: (
+    text: string,
+    options: {
+      from: string | number | [number, number, number];
+      to: string | number | [number, number, number];
+    }
+  ) => string;
 }
 
 // Create gradient object with linear method for the main index
@@ -323,7 +353,10 @@ const gradientWithLinear = Object.assign(
     return '';
   },
   {
-    linear: (text: string, options: { from: string | [number, number, number]; to: string | [number, number, number] }) => {
+    linear: (
+      text: string,
+      options: { from: string | [number, number, number]; to: string | [number, number, number] }
+    ) => {
       return gradientBase(text, [options.from, options.to]);
     }
   }
@@ -333,7 +366,13 @@ const gradientWithLinear = Object.assign(
 export { gradientWithLinear as gradientEnhanced };
 
 // Export linear function for direct imports
-export const linear = (text: string, options: { from: string | number | [number, number, number]; to: string | number | [number, number, number] }) => {
+export const linear = (
+  text: string,
+  options: {
+    from: string | number | [number, number, number];
+    to: string | number | [number, number, number];
+  }
+) => {
   if (!options || !options.from || !options.to) {
     if (process.env.NODE_ENV === 'development') {
       throw new ValidationError(
@@ -357,15 +396,15 @@ export default {
 // Rainbow function with optional currying support
 export function rainbow(...args: any[]): string | ((text: string) => string) {
   const colors = [
-    '#e81416',  // Red
-    '#ffa500',  // Orange  
-    '#faeb36',  // Yellow
-    '#79c314',  // Green
-    '#487de7',  // Blue
-    '#4b369d',  // Indigo
-    '#70369d'   // Violet
+    '#e81416', // Red
+    '#ffa500', // Orange
+    '#faeb36', // Yellow
+    '#79c314', // Green
+    '#487de7', // Blue
+    '#4b369d', // Indigo
+    '#70369d' // Violet
   ];
-  
+
   if (args.length === 0) {
     // Curried form: rainbow() returns a function
     return (text: string, options: GradientOptions = {}) => {
@@ -384,7 +423,7 @@ export function rainbow(...args: any[]): string | ((text: string) => string) {
       process.env.DEBUG === 'true'
     );
   }
-  
+
   // Default case
   return '';
 }

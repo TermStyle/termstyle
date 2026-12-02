@@ -37,7 +37,7 @@ export class Formatter {
         if (prop === 'strip') {
           return this.strip.bind(this);
         }
-        
+
         if (prop in style) {
           const styleObj = style as Style & Record<string, unknown>;
           const newStyle = styleObj[prop];
@@ -87,14 +87,13 @@ export class Formatter {
   }
 }
 
-
 export interface FormatterInstance extends FormatterProxy {
   (text: string): string;
   (...args: any[]): string;
   (strings: TemplateStringsArray, ...values: any[]): string;
-  
+
   strip: (text: string) => string;
-  
+
   color: (color: string | number | [number, number, number]) => FormatterProxy;
   bgColor: (color: string | number | [number, number, number]) => FormatterProxy;
   rgb: (r: number, g: number, b: number) => FormatterProxy;
@@ -114,7 +113,7 @@ export interface FormatterAPI extends FormatterInstance {
   white: FormatterInstance;
   gray: FormatterInstance;
   grey: FormatterInstance;
-  
+
   bgBlack: FormatterInstance;
   bgRed: FormatterInstance;
   bgGreen: FormatterInstance;
@@ -125,7 +124,7 @@ export interface FormatterAPI extends FormatterInstance {
   bgWhite: FormatterInstance;
   bgGray: FormatterInstance;
   bgGrey: FormatterInstance;
-  
+
   bold: FormatterInstance;
   dim: FormatterInstance;
   italic: FormatterInstance;

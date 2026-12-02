@@ -5,12 +5,26 @@ import { describe, it, expect, afterEach } from 'vitest';
  */
 
 import * as api from '../../src/index';
-import { AnimationError, ProgressBar, Spinner, Style, TermStyleError, stripAnsi, templateParse } from '../../src/index';
+import {
+  AnimationError,
+  ProgressBar,
+  Spinner,
+  Style,
+  TermStyleError,
+  stripAnsi,
+  templateParse
+} from '../../src/index';
 import { ErrorContext } from '../../src/core/errors';
 
-function lastFrame(options: ConstructorParameters<typeof ProgressBar>[0], tokens?: Record<string, string>): string {
+function lastFrame(
+  options: ConstructorParameters<typeof ProgressBar>[0],
+  tokens?: Record<string, string>
+): string {
   const frames: string[] = [];
-  const stream = { write: (s: string) => (frames.push(s), true), writable: true } as unknown as NodeJS.WriteStream;
+  const stream = {
+    write: (s: string) => (frames.push(s), true),
+    writable: true
+  } as unknown as NodeJS.WriteStream;
   const bar = new ProgressBar({ total: 2, width: 4, renderThrottle: 1, stream, ...options });
   bar.tick(1, tokens);
   bar.dispose();
@@ -19,12 +33,16 @@ function lastFrame(options: ConstructorParameters<typeof ProgressBar>[0], tokens
 
 describe('replacement patterns are inserted literally', () => {
   it('ProgressBar tokens and bar characters keep $&, $$ and $`', () => {
-    expect(lastFrame({ format: '[:file]' }, { file: 'cost $& and $$5 and $`' })).toBe('[cost $& and $$5 and $`]');
+    expect(lastFrame({ format: '[:file]' }, { file: 'cost $& and $$5 and $`' })).toBe(
+      '[cost $& and $$5 and $`]'
+    );
     expect(lastFrame({ format: ':bar|', complete: '$$', incomplete: '.' })).toBe('$$$$..|');
   });
 
   it('templateParse variables keep $$ and $&', () => {
-    expect(templateParse('Total: {{price}} ({{note}})', { price: '$$5', note: '$&' })).toBe('Total: $$5 ($&)');
+    expect(templateParse('Total: {{price}} ({{note}})', { price: '$$5', note: '$&' })).toBe(
+      'Total: $$5 ($&)'
+    );
   });
 });
 
@@ -52,7 +70,15 @@ describe('ANSI 256 colour numbers', () => {
 
 describe('error classes', () => {
   it('are exported from the package entry and are the ones thrown', () => {
-    for (const name of ['TermStyleError', 'ValidationError', 'TerminalError', 'ResourceError', 'AnimationError', 'ConfigurationError', 'ErrorCode']) {
+    for (const name of [
+      'TermStyleError',
+      'ValidationError',
+      'TerminalError',
+      'ResourceError',
+      'AnimationError',
+      'ConfigurationError',
+      'ErrorCode'
+    ]) {
       expect(api).toHaveProperty(name);
     }
     expect(() => new Spinner('x', { interval: -1 })).toThrow(AnimationError);
