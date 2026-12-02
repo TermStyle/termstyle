@@ -10,6 +10,13 @@ export type ColorInput = string | [number, number, number] | number;
 export type RGBTuple = readonly [number, number, number];
 
 // Enhanced color name mapping
+// rgb()/rgba() and hsl()/hsla() colour strings (matched lower-cased and trimmed).
+const RGB_FUNCTION = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/;
+const HSL_FUNCTION = /^hsla?\((\d+),\s*(\d+)%,\s*(\d+)%(?:,\s*[\d.]+)?\)$/;
+
+/** Own keys only: `in` would also accept Object.prototype members such as "constructor". */
+const isColorName = (name: string): boolean => Object.prototype.hasOwnProperty.call(colorNames, name);
+
 const colorNames: Record<string, string> = {
   // Basic colors
   red: '#ff0000',
@@ -217,7 +224,16 @@ export class ColorProcessor {
    * Check if a string is a valid color name
    */
   static isValidColorName(name: string): boolean {
-    return name.toLowerCase() in colorNames;
+    return isColorName(name.toLowerCase());
+  }
+
+  /**
+   * Check if a string is a colour processColor() understands: a colour name, a
+   * `#`-prefixed hex colour, or an rgb()/rgba()/hsl()/hsla() function.
+   */
+  static isValidColorString(input: string): boolean {
+    const trimmed = input.trim().toLowerCase();
+    return isColorName(trimmed) || this.isValidHex(input) || RGB_FUNCTION.test(trimmed) || HSL_FUNCTION.test(trimmed);
   }
 
   /**
@@ -275,7 +291,7 @@ export class ColorProcessor {
       const trimmed = input.trim().toLowerCase();
       
       // Check if it's a color name
-      if (trimmed in colorNames) {
+      if (isColorName(trimmed)) {
         return hexToRgb(colorNames[trimmed]!);
       }
       
@@ -285,7 +301,7 @@ export class ColorProcessor {
       }
       
       // Handle rgb() and rgba() functions
-      const rgbMatch = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/);
+      const rgbMatch = trimmed.match(RGB_FUNCTION);
       if (rgbMatch) {
         return [
           Math.max(0, Math.min(255, parseInt(rgbMatch[1]!, 10))),
@@ -295,7 +311,7 @@ export class ColorProcessor {
       }
 
       // Handle hsl() and hsla() functions
-      const hslMatch = trimmed.match(/^hsla?\((\d+),\s*(\d+)%,\s*(\d+)%(?:,\s*[\d.]+)?\)$/);
+      const hslMatch = trimmed.match(HSL_FUNCTION);
       if (hslMatch) {
         return this.hslToRgb(
           parseInt(hslMatch[1]!, 10),

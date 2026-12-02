@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Stopped spinners and animations are no longer kept alive. Every `Spinner` and
+  `Animation` registered itself for exit cleanup when it was created and stayed registered
+  after `stop()` / `succeed()` / `fail()` / `clear()`, so a long-running program that
+  shows a spinner per task held on to every spinner it ever created. They are now
+  tracked only while running (and while an animation is paused), which is when exit and
+  Ctrl+C cleanup has something to restore.
+- `bgHex('ff0000')` / `bgColor('ff0000')` (hex without `#`) gave a white background
+  instead of red, although `hex()` / `color()` accept the same value, and an unknown
+  background colour name gave a white background instead of leaving the text unchanged
+  as `color()` does. Background and foreground colours now resolve strings the same way;
+  `color()` also accepts the `rgb()` / `hsl()` strings `bgColor()` already did.
+- `color('constructor')` (or `'__proto__'`) wrote a malformed escape sequence
+  (`ESC[function Object() { [native code] }m`) and `ColorProcessor.isValidColorName()`
+  accepted such `Object.prototype` names. They are now unknown colours.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed

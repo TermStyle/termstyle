@@ -84,13 +84,14 @@ export class Animation implements Disposable {
     
     // Generate unique component ID for cursor management
     this.componentId = `animation-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-    
-    // Register with ResourceManager for automatic cleanup
-    ResourceManager.register(this);
   }
 
   start(): void {
     if (this.running || this.isDisposed) return;
+
+    // Tracked for cleanup at exit only while running, so finished animations
+    // are not kept alive by the ResourceManager.
+    ResourceManager.register(this);
     
     // Atomic disposal: Clear any existing interval BEFORE creating new one
     if (this.intervalId) {
@@ -190,6 +191,7 @@ export class Animation implements Disposable {
       this.intervalId = undefined;
     }
     this.running = false;
+    ResourceManager.unregister(this);
     
     // Reset paused state on stop
     this.pausedFrame = 0;
@@ -382,9 +384,6 @@ export class Spinner implements Disposable {
 
     // Generate unique component ID for cursor management
     this.componentId = `spinner-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-
-    // Register with ResourceManager for automatic cleanup
-    ResourceManager.register(this);
   }
 
   /** Text shown next to the spinner; assigning it updates the next frame. */
@@ -412,6 +411,9 @@ export class Spinner implements Disposable {
     if (this.running || this.isDisposed) return this;
 
     this.running = true;
+    // Tracked for cleanup at exit only while spinning, so stopped spinners are
+    // not kept alive by the ResourceManager.
+    ResourceManager.register(this);
 
     // Animating with carriage returns only makes sense on a terminal; in pipes,
     // CI logs and files only the final succeed/fail/stop line is written.
@@ -451,6 +453,7 @@ export class Spinner implements Disposable {
       this.intervalId = undefined;
     }
     this.running = false;
+    ResourceManager.unregister(this);
 
     if (!this.isDisposed) {
       safeExecute(() => {
@@ -502,6 +505,7 @@ export class Spinner implements Disposable {
       this.intervalId = undefined;
     }
     this.running = false;
+    ResourceManager.unregister(this);
 
     if (!this.isDisposed) {
       safeExecute(() => {

@@ -6,6 +6,9 @@ import { ColorProcessor } from '../core/color-processor';
 
 export type ColorInput = string | number | [number, number, number];
 
+/** Own keys only: `in` would also match Object.prototype members such as "constructor". */
+const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
+
 export interface StyleOptions {
   force?: boolean;
   level?: 0 | 1 | 2 | 3;
@@ -305,7 +308,7 @@ export class Style {
       };
       
       const colorLower = color.toLowerCase();
-      if (colorLower in basicColors && level >= 1) {
+      if (hasOwn(basicColors, colorLower) && level >= 1) {
         return this.addStyle(String(basicColors[colorLower]), String(ansiCodes.defaultColor));
       }
       
@@ -324,8 +327,8 @@ export class Style {
         return this;
       }
       
-      // Check if it's a valid color name or hex with #
-      if (!ColorProcessor.isValidColorName(color) && !ColorProcessor.isValidHex(color)) {
+      // Check if it's a valid color name, hex with # or rgb()/hsl() string
+      if (!ColorProcessor.isValidColorString(color)) {
         // Invalid color name - return unchanged
         return this;
       }
@@ -391,8 +394,16 @@ export class Style {
       };
       
       const colorLower = color.toLowerCase();
-      if (colorLower in basicBgColors && level >= 1) {
+      if (hasOwn(basicBgColors, colorLower) && level >= 1) {
         return this.addStyle(String(basicBgColors[colorLower]), String(ansiCodes.bgDefaultColor));
+      }
+
+      // As in color(): hex without the # prefix is accepted, and an unknown
+      // colour leaves the style unchanged (processColor would fall back to white).
+      if (/^[0-9a-fA-F]{6}$/.test(color)) {
+        color = '#' + color;
+      } else if (!ColorProcessor.isValidColorString(color)) {
+        return this;
       }
     }
     
