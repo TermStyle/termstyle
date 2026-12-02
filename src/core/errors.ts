@@ -345,18 +345,24 @@ export class ErrorContext {
     fn: () => T
   ): T {
     const keys = Object.keys(context);
-    
+    // Values these keys had before, so nested calls and context added with
+    // add() are restored afterwards instead of being removed.
+    const previous = new Map<string, unknown>();
+    for (const key of keys) {
+      if (this.context.has(key)) previous.set(key, this.context.get(key));
+    }
+
     // Add temporary context
     for (const key of keys) {
       this.add(key, context[key]);
     }
-    
+
     try {
       return fn();
     } finally {
-      // Remove temporary context
       for (const key of keys) {
-        this.remove(key);
+        if (previous.has(key)) this.add(key, previous.get(key));
+        else this.remove(key);
       }
     }
   }

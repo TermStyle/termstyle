@@ -195,6 +195,18 @@ export {
   cacheManager
 };
 
+// Errors thrown by termstyle, so callers can check `instanceof` and `code`
+export {
+  TermStyleError,
+  ValidationError,
+  TerminalError,
+  ResourceError,
+  AnimationError,
+  ConfigurationError,
+  ErrorCode,
+  type ErrorDetails
+} from './core/errors';
+
 // Export types separately
 export type {
   StyleOptions,

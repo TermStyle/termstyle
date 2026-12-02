@@ -17,6 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   16-colour terminals. `color(n)` / `bgColor(n)` now treat them like other invalid
   colours: the text is left unstyled (a `ValidationError` is thrown when
   `NODE_ENV=development`).
+- `ErrorContext.withContext()` removed its keys when the callback finished instead of
+  restoring the values they had before, so a nested call with the same key, or a key set
+  earlier with `ErrorContext.add()`, was lost for the rest of the outer call. Earlier
+  values are now restored (also when the callback throws).
+
+### Added
+- The error classes termstyle throws are exported from the package entry, with their
+  types: `TermStyleError` (the base class), `ValidationError`, `TerminalError`,
+  `ResourceError`, `AnimationError`, `ConfigurationError`, plus the `ErrorCode` enum and
+  the `ErrorDetails` type, so callers can check `error instanceof ValidationError` or
+  `error.code`. The default export is unchanged.
 
 ### Internal
 - The changelog's stale second "Unreleased" heading is now a separate "Roadmap" section,
