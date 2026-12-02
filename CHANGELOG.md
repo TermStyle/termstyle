@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-02
+
 ### Fixed
 - `rainbow()` was declared as returning `string | ((text) => string)` for every call, so
   `termstyle.rainbow('text')` could not be used as a string without a cast. It now has
