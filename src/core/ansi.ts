@@ -308,17 +308,18 @@ export const stringWidth = (str: string): number => {
   if (typeof str !== 'string' || str.length === 0) return 0;
   const plain = stripAnsi(str);
   let width = 0;
-  let joined = false; // previous code point was a zero width joiner
+  let joined = false; // previous code point was a zero width joiner after a pictograph
+  let pictograph = false; // previous glyph is a pictograph (emoji)
   let narrowPictograph = false; // previous glyph is a text-presentation pictograph
   for (const char of plain) {
     const cp = char.codePointAt(0)!;
     if (joined) {
-      // The joined part renders inside the previous glyph (ZWJ emoji sequences).
       joined = false;
-      continue;
+      // A pictograph joined to a pictograph renders inside it (ZWJ emoji sequences).
+      if (PICTOGRAPHIC.test(char)) continue;
     }
     if (cp === 0x200d) {
-      joined = true;
+      joined = pictograph;
       continue;
     }
     if (cp === 0xfe0f && narrowPictograph) {
@@ -329,7 +330,10 @@ export const stringWidth = (str: string): number => {
     }
     const w = charWidth(char);
     width += w;
-    if (w > 0) narrowPictograph = w === 1 && PICTOGRAPHIC.test(char);
+    if (w > 0) {
+      pictograph = PICTOGRAPHIC.test(char);
+      narrowPictograph = w === 1 && pictograph;
+    }
   }
   return width;
 };

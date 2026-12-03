@@ -133,6 +133,77 @@ function wrapText(text: string, width: number): string[] {
   return lines;
 }
 
+// SGR attributes a content line can leave switched on, and the code that turns each off.
+const SGR_OFF: Record<string, number> = {
+  bold: 22,
+  dim: 22,
+  italic: 23,
+  underline: 24,
+  blink: 25,
+  inverse: 27,
+  hidden: 28,
+  strikethrough: 29,
+  fg: 39,
+  bg: 49,
+  overline: 55
+};
+const SGR_ON: Record<number, string> = {
+  1: 'bold',
+  2: 'dim',
+  3: 'italic',
+  4: 'underline',
+  5: 'blink',
+  6: 'blink',
+  7: 'inverse',
+  8: 'hidden',
+  9: 'strikethrough',
+  53: 'overline'
+};
+
+/** Updates `state` (attribute -> sequence that sets it) with the parameters of one SGR sequence. */
+function applySgr(state: Map<string, string>, params: string): void {
+  const codes = params === '' ? [0] : params.split(';').map(Number);
+  for (let i = 0; i < codes.length; i++) {
+    const code = codes[i]!;
+    if (code === 0) {
+      state.clear();
+      continue;
+    }
+    const offFor = Object.keys(SGR_OFF).filter(attribute => SGR_OFF[attribute] === code);
+    if (offFor.length > 0) {
+      for (const attribute of offFor) state.delete(attribute);
+      continue;
+    }
+    let attribute = SGR_ON[code];
+    let length = 1;
+    if ((code >= 30 && code <= 38) || (code >= 90 && code <= 97)) attribute = 'fg';
+    if ((code >= 40 && code <= 48) || (code >= 100 && code <= 107)) attribute = 'bg';
+    if (code === 38 || code === 48) length = codes[i + 1] === 5 ? 3 : codes[i + 1] === 2 ? 5 : 1;
+    if (attribute) state.set(attribute, `\u001B[${codes.slice(i, i + length).join(';')}m`);
+    i += length - 1;
+  }
+}
+
+/**
+ * Makes every content line self-contained: styles still active at the end of a line are
+ * turned off there and switched on again at the start of the next line, so the border
+ * drawn between them never takes the content's colour.
+ */
+function closeStylesPerLine(lines: string[]): string[] {
+  const state = new Map<string, string>();
+  return lines.map(line => {
+    const reopen = [...state.values()].join('');
+    for (const token of tokenizeAnsi(line)) {
+      const params = token.value.slice(2, -1);
+      if (token.ansi && token.value.startsWith('\u001B[') && token.value.endsWith('m')) {
+        if (/^[\d;]*$/.test(params)) applySgr(state, params);
+      }
+    }
+    const off = new Set([...state.keys()].map(attribute => SGR_OFF[attribute]));
+    return reopen + line + [...off].map(code => `\u001B[${code}m`).join('');
+  });
+}
+
 function alignText(text: string, width: number, align: 'left' | 'center' | 'right'): string {
   const textLength = stringWidth(text);
   const totalPadding = width - textLength;
@@ -178,6 +249,7 @@ export function box(content: string, options: BoxOptions = {}): string {
     const availableWidth = Math.max(1, width - pad.left - pad.right - 2);
     lines = lines.flatMap(line => wrapText(line, availableWidth));
   }
+  lines = closeStylesPerLine(lines);
 
   // FIX BUG-001: Use reduce instead of spread operator to prevent stack overflow with large arrays
   const maxLineLength = lines.reduce((max, line) => Math.max(max, stringWidth(line)), 0);

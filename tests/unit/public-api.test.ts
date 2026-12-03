@@ -169,6 +169,19 @@ describe('README: effects', () => {
     expect(wrapped.split('\n').every(l => stringWidth(l) === 10)).toBe(true);
   });
 
+  it('keeps styled content from colouring the border of the next rows', () => {
+    const red = new Style([], [], { level: 1 }).red;
+    const wrapped = box(red.apply('hello world foo'), { width: 12 }).split('\n');
+    expect(wrapped[1]).toBe(`│${ESC}31mhello${ESC}39m     │`);
+    expect(wrapped[2]).toBe(`│${ESC}31mworld foo${ESC}39m │`);
+    const lines = box(red.apply('ab\ncd')).split('\n');
+    expect(lines[1]).toBe(`│${ESC}31mab${ESC}39m│`);
+    expect(lines[2]).toBe(`│${ESC}31mcd${ESC}39m│`);
+    expect(box(`${ESC}1;38;5;200ma\nb${ESC}0m`).split('\n')[2]).toBe(
+      `│${ESC}1m${ESC}38;5;200mb${ESC}0m│`
+    );
+  });
+
   it('renders progress bars as in the README', () => {
     const { stream, chunks } = sink();
     const p = progressBar({ total: 100, width: 40, complete: '█', incomplete: '░', stream });
@@ -329,6 +342,15 @@ describe('utilities', () => {
     expect(stringWidth('')).toBe(0);
     expect(stringWidth('\u0007')).toBe(0);
     expect(termstyle.stringWidth('ｱ')).toBe(1);
+  });
+
+  it('stringWidth joins only pictographs after a zero width joiner', () => {
+    expect(stringWidth('🏳️‍🌈')).toBe(2);
+    expect(stringWidth('❤️‍🔥')).toBe(2);
+    expect(stringWidth('a\u200db')).toBe(2);
+    expect(stringWidth('a\u200d日')).toBe(3);
+    expect(stringWidth('😀\u200da')).toBe(3);
+    expect(stringWidth('a\u200d😀')).toBe(3);
   });
 
   it('detectColorLevel handles Windows builds and CI', () => {

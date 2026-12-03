@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `stringWidth()` dropped the character after any zero width joiner, so `'a\u200db'` measured
+  1 column instead of 2 (and `box()` drew such lines too narrow). Only a pictograph joined to a
+  pictograph (emoji ZWJ sequences such as 👨‍👩‍👧) is now counted inside the previous glyph.
+- `box()` split styled content into rows (at `\n` and when wrapping) without closing the
+  style, so the content colour spilled onto the border of the following rows. Each row now
+  turns its styles off before the border and on again on the next row.
+
 ## [1.4.1] - 2026-12-02
 
 ### Fixed
