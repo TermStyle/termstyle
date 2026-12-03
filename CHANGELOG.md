@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-03
+
 ### Fixed
 - Styled text that contained line breaks kept the style open across them
   (`termstyle.bgRed('a\nb')` gave `ESC[41ma\nbESC[49m`), so the background colour was still
