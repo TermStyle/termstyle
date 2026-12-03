@@ -105,6 +105,25 @@ describe('README: colours and styles', () => {
   it('ignores invalid colours instead of throwing', () => {
     expect(new Style([], [], { force: true }).color('not-a-colour').apply('x')).toBe('x');
   });
+
+  it('closes styles before each line break and re-opens them after it', () => {
+    expect(termstyle.bgRed('a\nb')).toBe(`${ESC}41ma${ESC}49m\n${ESC}41mb${ESC}49m`);
+    expect(termstyle.red.underline('a\r\nb')).toBe(
+      `${ESC}31m${ESC}4ma${ESC}24m${ESC}39m\r\n${ESC}31m${ESC}4mb${ESC}24m${ESC}39m`
+    );
+    // nested: the inner style is closed at the break too, the outer one continues
+    expect(termstyle.red(`a${termstyle.bold('b\nc')}d`)).toBe(
+      `${ESC}31ma${ESC}1mb${ESC}22m${ESC}39m\n${ESC}31m${ESC}1mc${ESC}22md${ESC}39m`
+    );
+    // a prefix added to each line stays unstyled
+    const prefixed = termstyle
+      .bgRed('a\nb')
+      .split('\n')
+      .map(line => `> ${line}`)
+      .join('\n');
+    expect(prefixed.split('\n')[1]!.startsWith(`> ${ESC}41m`)).toBe(true);
+    expect(termstyle.red('ab')).toBe(`${ESC}31mab${ESC}39m`);
+  });
 });
 
 describe('README: effects', () => {

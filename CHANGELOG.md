@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Styled text that contained line breaks kept the style open across them
+  (`termstyle.bgRed('a\nb')` gave `ESC[41ma\nbESC[49m`), so the background colour was still
+  active at the line feed and could fill the rest of the row, a prefix that a log tool adds to
+  each line was drawn in the style, and a single line taken from the output was unbalanced.
+  Styles are now closed before each `\n` (and `\r\n`) and opened again after it, as chalk does:
+  `ESC[41maESC[49m\nESC[41mbESC[49m`. Single-line output is unchanged.
 - `stringWidth()` dropped the character after any zero width joiner, so `'a\u200db'` measured
   1 column instead of 2 (and `box()` drew such lines too narrow). Only a pictograph joined to a
   pictograph (emoji ZWJ sequences such as 👨‍👩‍👧) is now counted inside the previous glyph.

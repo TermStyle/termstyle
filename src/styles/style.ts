@@ -189,6 +189,13 @@ export class Style {
       }
     }
 
+    // Close the style before each line break and re-open it after, so no style is
+    // active at a line feed (no background bleed to the end of the line) and every
+    // line stands on its own when output is split or prefixed per line.
+    if (body.includes('\n')) {
+      body = body.replace(/\r?\n/g, line => closeCodes + line + openCodes);
+    }
+
     return openCodes + body + closeCodes;
   }
 
