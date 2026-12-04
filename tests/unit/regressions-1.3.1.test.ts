@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 /**
  * Regression tests for the fixes after 1.3.0.
  * Each block reproduces a defect that shipped in 1.3.0.
@@ -6,7 +6,9 @@ import { describe, it, expect, afterEach } from 'vitest';
 
 import * as api from '../../src/index';
 import {
+  Animation,
   AnimationError,
+  MultiProgress,
   ProgressBar,
   Spinner,
   Style,
@@ -100,5 +102,50 @@ describe('ErrorContext.withContext()', () => {
     });
     expect(afterInner).toEqual({ user: 'outer-user', op: 'outer' });
     expect(ErrorContext.getAll()).toEqual({ user: 'outer-user' });
+  });
+});
+
+describe('Animation options passed as undefined', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps the default interval instead of ticking every millisecond', () => {
+    vi.useFakeTimers();
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const start = Date.now();
+    let doneAt = -1;
+    const animation = new Animation('hi', 'blink', {
+      iterations: 1,
+      interval: undefined,
+      duration: undefined,
+      onComplete: () => (doneAt = Date.now() - start)
+    });
+    animation.start();
+    vi.advanceTimersByTime(999);
+    expect(doneAt).toBe(-1);
+    vi.advanceTimersByTime(1);
+    expect(doneAt).toBe(1000);
+    animation.stop();
+  });
+});
+
+describe('ProgressBar options passed as undefined', () => {
+  const sink = () => ({ write: () => true, writable: true }) as unknown as NodeJS.WriteStream;
+
+  it('keeps the default total and format', () => {
+    const bar = new ProgressBar({ stream: sink(), total: undefined, format: undefined });
+    expect(() => bar.tick(25)).not.toThrow();
+    expect(bar.getRenderString()).toMatch(/^█{10}░{30} 25%/);
+    bar.dispose();
+  });
+
+  it('keeps the MultiProgress defaults for a bar created with undefined options', () => {
+    const multi = new MultiProgress({ stream: sink(), total: 10 });
+    const bar = multi.newBar(':current/:total', { total: undefined, width: undefined });
+    bar.tick(5);
+    expect(bar.getRenderString()).toBe('5/10');
+    multi.dispose();
   });
 });

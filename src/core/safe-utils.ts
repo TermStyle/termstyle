@@ -158,6 +158,17 @@ export function safeGet<T>(
 }
 
 /**
+ * Copy of an options object without the keys whose value is `undefined`, so that
+ * `{ ...defaults, ...withoutUndefined(options) }` keeps a default when a caller
+ * forwards an unset option explicitly (`{ interval: undefined }`).
+ */
+export function withoutUndefined<T extends object>(options: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(options).filter(([, value]) => value !== undefined)
+  ) as Partial<T>;
+}
+
+/**
  * Debounce function to prevent excessive calls
  */
 export function debounce<T extends (...args: never[]) => unknown>(

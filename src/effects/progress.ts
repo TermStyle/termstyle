@@ -2,7 +2,7 @@ import { eraseLine } from '../core/ansi';
 import { Style } from '../styles/style';
 import { ResourceManager, type Disposable } from '../core/resource-manager';
 import { cursorManager } from '../core/cursor-manager';
-import { safeExecute, safeDivide } from '../core/safe-utils';
+import { safeExecute, safeDivide, withoutUndefined } from '../core/safe-utils';
 import { InputValidator } from '../core/validators';
 import { ValidationError, ConfigurationError, ErrorCode } from '../core/errors';
 
@@ -99,7 +99,7 @@ export class ProgressBar implements Disposable {
       stream: process.stdout,
       barColor: '',
       completeColor: '',
-      ...options
+      ...withoutUndefined(options)
     };
 
     // Generate unique component ID for cursor management
@@ -347,7 +347,7 @@ export class MultiProgress implements Disposable {
       complete: '█',
       incomplete: '░',
       stream: process.stdout,
-      ...options
+      ...withoutUndefined(options)
     };
 
     // Register with ResourceManager for automatic cleanup
@@ -362,7 +362,7 @@ export class MultiProgress implements Disposable {
     const bar = new ProgressBar({
       format,
       ...this.options,
-      ...options,
+      ...withoutUndefined(options ?? {}),
       stream: this.options.stream
     });
 

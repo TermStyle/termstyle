@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An option passed explicitly as `undefined` replaced its default. `new Animation(text, type,
+  { interval: undefined })` (and `animate()`) handed `setInterval` an undefined delay, which
+  the runtime runs every millisecond, so the animation ran about 100 times too fast;
+  `new ProgressBar({ total: undefined })` rendered `NaN/undefined 0%`, `format: undefined`
+  threw a `TypeError` on the first `tick()`, and `MultiProgress#newBar(format, { total:
+  undefined })` lost the `MultiProgress` defaults the same way. Undefined options now keep
+  their defaults.
+
 ## [1.4.2] - 2026-12-03
 
 ### Fixed

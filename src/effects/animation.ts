@@ -2,7 +2,7 @@ import { eraseLine } from '../core/ansi';
 import { Style } from '../styles/style';
 import { ResourceManager, type Disposable } from '../core/resource-manager';
 import { cursorManager } from '../core/cursor-manager';
-import { safeExecute } from '../core/safe-utils';
+import { safeExecute, withoutUndefined } from '../core/safe-utils';
 import { InputValidator } from '../core/validators';
 import { AnimationError, ErrorCode } from '../core/errors';
 
@@ -78,7 +78,8 @@ export class Animation implements Disposable {
       duration: 1000,
       interval: 100,
       iterations: Infinity,
-      ...options
+      // An explicit `interval: undefined` must not reach setInterval (clamped to 1ms).
+      ...withoutUndefined(options)
     };
 
     // Generate unique component ID for cursor management
