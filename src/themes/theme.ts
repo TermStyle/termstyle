@@ -211,16 +211,25 @@ export function create(colors: ThemeColors): any {
   return proxy;
 }
 
+/**
+ * Own-property lookup: theme, colour and style names such as "constructor" or
+ * "toString" must not resolve to Object.prototype members.
+ */
+function own<T>(table: Record<string, T>, name: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined;
+}
+
 export class ThemeManager {
   private currentTheme: Theme;
-  private customThemes: Record<string, Theme> = {};
+  // No prototype: registerTheme('__proto__', ...) stores a theme like any other name.
+  private customThemes: Record<string, Theme> = Object.create(null);
 
   constructor(themeName: string = 'default') {
-    this.currentTheme = themes[themeName] || defaultTheme;
+    this.currentTheme = own(themes, themeName) || defaultTheme;
   }
 
   setTheme(themeName: string): void {
-    const theme = themes[themeName] || this.customThemes[themeName];
+    const theme = own(themes, themeName) || own(this.customThemes, themeName);
     if (theme) {
       this.currentTheme = theme;
     } else {
@@ -256,11 +265,11 @@ export class ThemeManager {
   }
 
   getColor(colorName: string): string | [number, number, number] | undefined {
-    return this.currentTheme.colors[colorName];
+    return own(this.currentTheme.colors, colorName);
   }
 
   getStyle(styleName: string): Style | undefined {
-    return this.currentTheme.styles[styleName];
+    return own(this.currentTheme.styles, styleName);
   }
 
   /**

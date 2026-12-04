@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `ThemeManager` looks up theme, colour and style names as own properties only. Names of
+  `Object.prototype` members resolved to them: `setTheme('constructor')` succeeded and made
+  the `Object` function the current theme (the next `getColor()` threw a `TypeError`),
+  `new ThemeManager('toString')` did not fall back to the default theme, and
+  `getColor('constructor')` / `getStyle('toString')` returned functions. They are now unknown
+  names; a custom theme registered under such a name (including `__proto__`) still works.
+
 ## [1.4.3] - 2026-12-04
 
 ### Fixed
