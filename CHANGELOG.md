@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-04
+
 ### Fixed
 - `ThemeManager` looks up theme, colour and style names as own properties only. Names of
   `Object.prototype` members resolved to them: `setTheme('constructor')` succeeded and made
