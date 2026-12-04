@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-04
+
 ### Fixed
 - An option passed explicitly as `undefined` replaced its default. `new Animation(text, type,
   { interval: undefined })` (and `animate()`) handed `setInterval` an undefined delay, which
