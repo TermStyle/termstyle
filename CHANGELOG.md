@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A condition function that throws in `ConditionalFormatter#formatText()` (via `when()` /
+  `elsif()`) or `conditional.when()`, or an async condition that rejects, is no longer treated as
+  false with the error dropped (it was only logged when `DEBUG` was set): the error now reaches
+  the caller.
+- An `Animation` `onComplete` callback that throws is reported with `console.error` (prefixed
+  `[TermStyle]`) instead of being dropped unless `DEBUG` was set, and a rejected promise from an
+  async `onComplete` is no longer left unhandled.
+
 ## [1.4.4] - 2026-12-04
 
 ### Fixed

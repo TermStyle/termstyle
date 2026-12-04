@@ -221,6 +221,12 @@ console.log(status.warning('Please review'));
 console.log(status.info('For your information'));
 ```
 
+A condition function passed to `ConditionalFormatter#when()` or `conditional.when()` that
+throws (or an async one that rejects) is not counted as false: the error comes out of
+`formatText()` / `conditional.when()`. An `animate()` / `Animation` `onComplete` callback runs
+from the animation timer, so an error it throws, or its rejected promise, is reported with
+`console.error` (prefixed `[TermStyle]`).
+
 ## 📝 Template Literals
 
 ```javascript

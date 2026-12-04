@@ -71,19 +71,8 @@ export class ConditionalFormatter {
 
   formatText(text: string): string {
     for (const [condition, style] of this.conditions) {
-      let isTrue: boolean;
-      try {
-        isTrue = typeof condition === 'function' ? condition() : condition;
-      } catch (error) {
-        // Fix: Add debug logging for swallowed errors
-        if (typeof process !== 'undefined' && process.env && process.env.DEBUG) {
-          if (typeof console !== 'undefined' && console.warn) {
-            console.warn('Condition evaluation error:', error);
-          }
-        }
-        // If condition function throws, treat as false
-        isTrue = false;
-      }
+      // A condition function that throws throws from formatText(): the caller sees it.
+      const isTrue = typeof condition === 'function' ? condition() : condition;
 
       if (isTrue) {
         if (typeof style === 'string') {
@@ -270,44 +259,28 @@ conditional.when = function (
   text: string,
   style?: Style | string
 ): string | Promise<string> {
-  try {
-    if (typeof condition === 'function') {
-      const result = condition();
-      // Handle async functions that return promises
-      if (
-        result &&
-        typeof result === 'object' &&
-        'then' in result &&
-        typeof result.then === 'function'
-      ) {
-        return result
-          .then((isTrue: boolean) => {
-            if (isTrue && style) {
-              if (typeof style === 'string') {
-                return style;
-              }
-              return style.apply(text);
-            }
-            return text;
-          })
-          .catch(() => {
-            // If async condition rejects, return text unchanged
-            return text;
-          });
-      }
-      // Handle sync functions
-      const isTrue = result as boolean;
-      if (isTrue && style) {
-        if (typeof style === 'string') {
-          return style;
+  // A condition that throws (or an async one that rejects) reaches the caller.
+  if (typeof condition === 'function') {
+    const result = condition();
+    // Handle async functions that return promises
+    if (
+      result &&
+      typeof result === 'object' &&
+      'then' in result &&
+      typeof result.then === 'function'
+    ) {
+      return result.then((isTrue: boolean) => {
+        if (isTrue && style) {
+          if (typeof style === 'string') {
+            return style;
+          }
+          return style.apply(text);
         }
-        return style.apply(text);
-      }
-      return text;
+        return text;
+      });
     }
-
-    // Handle boolean conditions
-    const isTrue = condition;
+    // Handle sync functions
+    const isTrue = result as boolean;
     if (isTrue && style) {
       if (typeof style === 'string') {
         return style;
@@ -315,14 +288,15 @@ conditional.when = function (
       return style.apply(text);
     }
     return text;
-  } catch (error) {
-    // Fix: Add debug logging for swallowed errors
-    if (typeof process !== 'undefined' && process.env && process.env.DEBUG) {
-      if (typeof console !== 'undefined' && console.warn) {
-        console.warn('Conditional formatting error:', error);
-      }
-    }
-    // If condition throws, return text unchanged
-    return text;
   }
+
+  // Handle boolean conditions
+  const isTrue = condition;
+  if (isTrue && style) {
+    if (typeof style === 'string') {
+      return style;
+    }
+    return style.apply(text);
+  }
+  return text;
 };

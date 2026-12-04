@@ -274,7 +274,8 @@ describe('README: conditional formatting, templates and themes', () => {
       },
       'never'
     );
-    expect(failing.formatText('x')).toBe('fb');
+    // A throwing condition reaches the caller (it used to count as false).
+    expect(() => failing.formatText('x')).toThrow('nope');
     expect((conditional as any).when(true, 'x', new Style().red)).toBe(`${ESC}31mx${ESC}39m`);
     expect((conditional as any).when(() => false, 'x', 'y')).toBe('x');
     expect(conditionalColor('plain', new Style().red)).toBe(`${ESC}31mplain${ESC}39m`);
@@ -291,7 +292,7 @@ describe('README: conditional formatting, templates and themes', () => {
         'x',
         'yes'
       )
-    ).resolves.toBe('x');
+    ).rejects.toThrow('x');
   });
 
   it('status and log formatters', () => {

@@ -168,17 +168,25 @@ export class Animation implements Disposable {
           iteration >= this.options.iterations
         ) {
           this.stop();
-          // FIX BUG-ERR-001: Wrap onComplete callback in try-catch to prevent crashes
+          // onComplete runs from the timer, where nobody can catch its error:
+          // report it (or its rejected promise) instead of crashing or dropping it.
           if (this.options.onComplete) {
-            try {
-              this.options.onComplete();
-            } catch (error) {
-              // Log error but continue cleanup to prevent resource leaks
-              if (typeof process !== 'undefined' && process.env && process.env.DEBUG) {
-                if (typeof console !== 'undefined' && console.error) {
-                  console.error('Error in onComplete callback:', error);
-                }
+            const report = (error: unknown): void => {
+              if (typeof console !== 'undefined' && console.error) {
+                console.error('[TermStyle] Error in onComplete callback:', error);
               }
+            };
+            try {
+              const result: unknown = this.options.onComplete();
+              if (
+                result !== null &&
+                typeof result === 'object' &&
+                typeof (result as PromiseLike<unknown>).then === 'function'
+              ) {
+                (result as PromiseLike<unknown>).then(undefined, report);
+              }
+            } catch (error) {
+              report(error);
             }
           }
         }
